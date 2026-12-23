@@ -1,5 +1,5 @@
-import { availableActions, HANDS, neighborHand, SITUATIONS, solve } from "./chart.js";
-import { dealCards, dealSpot } from "./spot.js";
+import { availableActions, HANDS, learnedAs, neighborHand, SITUATIONS, solve } from "./chart.js";
+import { dealCards, dealSpot, pickSeating } from "./spot.js";
 import {
   clearPending, exportProfile, importProfile, loadPending, loadState, MAX_NAME_LENGTH, openProfile, savePending, saveState,
 } from "./storage.js";
@@ -7,7 +7,6 @@ import { t } from "./strings.js";
 import { buildItems, isLearned, itemKey, pickItem } from "./trainer.js";
 
 const ACTIONS = ["fold", "check", "call", "raise"];
-const TABLE_TABS = ["early", "middle", "dealer", "called", "raised", "bigBlind"];
 const VIEWS = ["train", "table", "profile"];
 const CORRECT_DELAY = 1100;
 const ARROWS = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowRight: [1, 0] };
@@ -58,7 +57,7 @@ function restoreTask() {
   const pending = loadPending(profile);
   return pending && {
     ...pending,
-    key: itemKey(pending.hand.name, pending.situation),
+    key: itemKey(pending.hand.name, learnedAs(pending.situation)),
     solution: solve(pending.hand, pending.situation),
     answer: null,
   };
@@ -68,11 +67,13 @@ function nextTask() {
   clearTimeout(nextTimer);
   const item = pickItem(buildItems(profile.situations), profile.stats, recent);
   recent = [...recent, item.key].slice(-8);
+  const situation = pickSeating(item.situation);
   task = {
     ...item,
-    ...dealSpot(item.situation),
+    situation,
+    ...dealSpot(situation),
     cards: dealCards(item.hand),
-    solution: solve(item.hand, item.situation),
+    solution: solve(item.hand, situation),
     answer: null,
   };
   savePending(profile, task);
@@ -182,7 +183,7 @@ function renderRules(situation) {
   return h("div", { className: "rules" },
     h("h2", {}, t(`situations.${situation}`)),
     h("p", { className: "note" }, t(`hints.${situation}`)),
-    h("ul", {}, ["raise", "call", "check", "fold"]
+    h("ul", {}, ["raise", "call", "fold"]
       .filter((action) => HANDS.some((hand) => solve(hand, situation).action === action))
       .map((action) => h("li", {},
         h("b", { className: `on-${action}` }, t(action)),
@@ -196,7 +197,7 @@ function renderTable() {
   return h("section", { className: "table-view" },
     renderSegmented(t("table"), ["actions", "progress"], tableMode, (mode) => t(`${mode}View`), (mode) => { tableMode = mode; }),
     showActions
-      ? renderSegmented(t("whereYouSit"), TABLE_TABS, tableSituation, (tab) => t(`tabs.${tab}`), (tab) => { tableSituation = tab; })
+      ? renderSegmented(t("whereYouSit"), SITUATIONS, tableSituation, (tab) => t(`tabs.${tab}`), (tab) => { tableSituation = tab; })
       : null,
     h("div", { className: "grid" }, HANDS.map((hand) => {
       const color = showActions ? `on-${solve(hand, tableSituation).action}` : "level";

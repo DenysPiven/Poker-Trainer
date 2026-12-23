@@ -1,4 +1,4 @@
-import { HAND_BY_NAME, SITUATIONS } from "./chart.js";
+import { HAND_BY_NAME, learnedAs, SITUATIONS } from "./chart.js";
 
 const STORAGE_KEY = "pokerTrainer";
 const PENDING_KEY = "pokerTrainer.pending";
@@ -77,7 +77,7 @@ export function loadPending(profile) {
   try {
     const { profile: owner, hand: name, situation, cards, seats, toCall } = JSON.parse(localStorage.getItem(PENDING_KEY));
     const hand = HAND_BY_NAME.get(name);
-    const valid = owner === profile.name && hand && profile.situations.includes(situation)
+    const valid = owner === profile.name && hand && profile.situations.includes(learnedAs(situation))
       && cards?.length === 2 && seats?.length === 6 && isCount(toCall);
     return valid ? { hand, situation, cards, seats, toCall } : null;
   } catch {

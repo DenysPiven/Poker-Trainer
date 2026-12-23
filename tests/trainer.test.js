@@ -34,7 +34,7 @@ test("answers follow the chart", () => {
 });
 
 test("the right answer is always available and matches the table", () => {
-  for (const situation of SITUATIONS) {
+  for (const situation of [...SITUATIONS, "bigBlind"]) {
     for (const hand of HANDS) {
       assert.ok(availableActions(situation).includes(solve(hand, situation).action));
       const { seats, toCall } = dealSpot(situation);
@@ -110,7 +110,16 @@ test("an unanswered deal survives a reload and belongs to its profile", () => {
   assert.deepEqual(loadPending(profile), deal);
   assert.equal(loadPending({ ...profile, name: "Bob" }), null);
   assert.equal(loadPending({ ...profile, situations: ["early"] }), null);
+  savePending(profile, { ...deal, situation: "bigBlind" });
+  assert.equal(loadPending(profile).situation, "bigBlind");
+  assert.equal(loadPending({ ...profile, situations: ["raised"] }), null);
   clearPending();
   assert.equal(loadPending(profile), null);
   delete globalThis.localStorage;
+});
+
+test("the big blind raises the same hands as the called situation and checks the rest", () => {
+  for (const { name } of HANDS) {
+    assert.equal(action(name, "bigBlind"), action(name, "called") === "raise" ? "raise" : "check");
+  }
 });

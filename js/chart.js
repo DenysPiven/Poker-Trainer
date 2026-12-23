@@ -16,7 +16,10 @@ function tierOf({ name, high, low, kind }) {
   return "F";
 }
 
-export const SITUATIONS = ["early", "middle", "dealer", "called", "raised", "bigBlind"];
+export const SITUATIONS = ["early", "middle", "dealer", "called", "raised"];
+
+/** The big blind is not learned separately: it is "called" with a free check instead of a call or a fold. */
+export const learnedAs = (situation) => (situation === "bigBlind" ? "called" : situation);
 
 const RERAISE = new Set(["AA", "KK", "QQ", "AKs", "AKo"]);
 const CALL_RAISE = new Set(["JJ", "TT", "AQs", "AQo"]);

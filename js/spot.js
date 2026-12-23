@@ -17,6 +17,13 @@ const HERO_SEATS = {
   bigBlind: ["BB"],
 };
 
+const BIG_BLIND_CHANCE = 0.25;
+
+/** After calls only, the player sometimes sits on the big blind, where checking is free. */
+export function pickSeating(situation) {
+  return situation === "called" && Math.random() < BIG_BLIND_CHANCE ? "bigBlind" : situation;
+}
+
 /** Builds a table around the hero; the returned seats start at the hero and go clockwise. */
 export function dealSpot(situation) {
   const hero = pick(HERO_SEATS[situation]);
