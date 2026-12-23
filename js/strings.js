@@ -10,12 +10,10 @@ const strings = {
   fold: "Fold", check: "Check", call: "Call", raise: "Raise",
   next: "Next",
   right: "Correct",
-  wrong: "Fail, dumbass!",
-  rightMove: "Right move",
-  yourSeat: "You are",
-  chartToUse: "Chart",
+  wrongAnswer: "Should be: {action}",
   seats: {
-    UTG: "First to act", MP: "Middle seat", CO: "Middle seat", BTN: "Dealer", SB: "Small blind", BB: "Big blind",
+    UTG: "You are first", MP: "You are in the middle", CO: "You are in the middle", BTN: "You are the dealer",
+    SB: "You are the small blind", BB: "You are the big blind",
   },
   learned: "Learned {done} of {total}",
   streak: "Streak: {count}",
@@ -24,10 +22,10 @@ const strings = {
   situations: {
     early: "You act first",
     middle: "Everyone before you folded",
-    dealer: "You are the dealer, everyone before you folded",
+    dealer: "Everyone before you folded",
     called: "Someone called, nobody raised",
     raised: "Someone raised before you",
-    bigBlind: "You are the big blind, nobody raised",
+    bigBlind: "Someone called, nobody raised",
   },
   situationNames: {
     early: "Acting first",

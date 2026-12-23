@@ -121,11 +121,6 @@ progress::-moz-progress-bar { background: var(--green); }
 .feedback { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; animation: rise .2s ease-out; }
 .good h2 { color: var(--green); }
 .bad h2 { color: #ff5a4a; }
-.bad { flex-wrap: wrap; gap: 4px 14px; }
-.bad > p { flex-basis: 100%; }
-.bad dl { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; margin: 6px 0; }
-.bad dt { color: var(--dim); }
-.bad dd { font-weight: 700; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 .mini { display: grid; flex: none; grid-template-columns: repeat(13, 8px); gap: 1px; }
 .mini i { height: 8px; }
@@ -140,6 +135,11 @@ progress::-moz-progress-bar { background: var(--green); }
 .actions button:disabled:disabled { background: var(--surface); color: #6d8679; cursor: default; }
 .actions .correct { outline: 3px solid var(--text); outline-offset: 2px; }
 .text-fold { color: var(--act-fold); } .text-check { color: var(--act-check); } .text-call { color: var(--act-call); } .text-raise { color: var(--act-raise); }
+
+/* Which chart applies right now */
+.place { display: flex; justify-content: space-between; padding: 0; list-style: none; color: #8aa094; }
+.place li { padding: 4px 10px; border-radius: 6px; }
+.place [aria-current=true] { background: var(--text); color: var(--ink); font-weight: 700; }
 
 /* Chart */
 /* The same colors as the action buttons, but folds are black, so the hands to play stand out. */

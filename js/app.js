@@ -120,19 +120,18 @@ function renderMiniGrid({ hand, situation }) {
 function renderFeedback() {
   const { action, reason } = task.solution;
   const correct = task.answer === action;
-  const explanation = h("p", {}, h("b", {}, `${task.hand.name}. `), t(`reasons.${reason}`));
-  if (correct) {
-    return h("div", { className: "feedback good", role: "status" }, h("div", {}, h("h2", {}, t("right")), explanation));
-  }
-  return h("div", { className: "feedback bad", role: "status" },
+  return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
     h("div", {},
-      h("h2", {}, t("wrong")),
-      h("dl", {},
-        h("dt", {}, t("rightMove")), h("dd", { className: `text-${action}` }, t(action)),
-        h("dt", {}, t("yourSeat")), h("dd", {}, t(`seats.${task.seats[0].seat}`)),
-        h("dt", {}, t("chartToUse")), h("dd", {}, t(`tabs.${learnedAs(task.situation)}`)))),
-    renderMiniGrid(task),
-    explanation);
+      h("h2", {}, correct ? t("right") : t("wrongAnswer", { action: t(action) })),
+      h("p", {}, h("b", {}, `${task.hand.name}. `), t(`reasons.${reason}`))),
+    correct ? null : renderMiniGrid(task));
+}
+
+/** The chart tabs with the current one highlighted, so it is always clear which chart applies. */
+function renderPlace() {
+  const current = learnedAs(task.situation);
+  return h("ul", { className: "place", "aria-label": t("whereYouSit") }, SITUATIONS.map((situation) =>
+    h("li", { "aria-current": String(situation === current) }, t(`tabs.${situation}`))));
 }
 
 function renderTrain() {
@@ -148,6 +147,7 @@ function renderTrain() {
       h("span", {}, t("learned", { done, total })),
       h("span", {}, t("streak", { count: streak })),
       h("progress", { max: total, value: done })),
+    renderPlace(),
     h("div", { className: "stage" },
       h("div", { className: "felt" }),
       task.seats.map(renderSeat),
@@ -156,7 +156,7 @@ function renderTrain() {
       ? renderFeedback()
       : h("div", { className: "question" },
         h("h2", {}, t(`situations.${task.situation}`)),
-        h("p", {}, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
+        h("p", {}, `${t(`seats.${task.seats[0].seat}`)}. `, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
     wrong
       ? h("button", { className: "primary", id: "next", onclick: nextTask }, t("next"))
       : h("div", { className: "actions" }, ACTIONS.map((action) => h("button", {
