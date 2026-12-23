@@ -1,0 +1,347 @@
+import { availableActions, HANDS, SITUATIONS, solve } from "./chart.js";
+import { LANGUAGES, setLanguage, t } from "./i18n.js";
+import { dealCards, dealSpot } from "./spot.js";
+import { exportProfile, importProfile, loadState, MAX_NAME_LENGTH, openProfile, saveState } from "./storage.js";
+import { buildItems, isLearned, itemKey, pickItem } from "./trainer.js";
+
+const ACTIONS = ["fold", "check", "call", "raise"];
+const VIEWS = ["train", "table", "profile"];
+const CORRECT_DELAY = 1100;
+
+const root = document.getElementById("app");
+const state = loadState();
+let profile = state.profiles.find(({ name }) => name === state.current) ?? null;
+let view = "train";
+let tableMode = "colors";
+let selectedHand = null;
+let task = null;
+let streak = 0;
+let recent = [];
+let nextTimer = 0;
+
+setLanguage(state.language);
+
+/** Small element builder: strings become text nodes, so user input is never parsed as HTML. */
+function h(tag, props = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith("on")) element.addEventListener(key.slice(2), value);
+    else if (key in element && key !== "list") element[key] = value;
+    else element.setAttribute(key, value);
+  }
+  element.append(...children.flat().filter((child) => child !== null));
+  return element;
+}
+
+function save() {
+  if (!saveState(state)) showToast(t("saveFailed"));
+}
+
+function showToast(text) {
+  document.querySelector(".toast")?.remove();
+  const toast = h("div", { className: "toast", role: "status" }, text);
+  document.body.append(toast);
+  setTimeout(() => toast.remove(), 3200);
+}
+
+function progress() {
+  const items = buildItems(profile.situations);
+  return { done: items.filter(({ key }) => isLearned(profile.stats[key])).length, total: items.length };
+}
+
+/* Training */
+
+function nextTask() {
+  clearTimeout(nextTimer);
+  const item = pickItem(buildItems(profile.situations), profile.stats, recent);
+  recent = [...recent, item.key].slice(-8);
+  task = {
+    ...item,
+    ...dealSpot(item.situation),
+    cards: dealCards(item.hand),
+    solution: solve(item.hand, item.situation),
+    answer: null,
+  };
+  render();
+}
+
+function answer(action) {
+  if (task.answer || !availableActions(task.situation).includes(action)) return;
+  task.answer = action;
+  const correct = action === task.solution.action;
+  const [right, wrong] = profile.stats[task.key] ?? [0, 0];
+  profile.stats[task.key] = correct ? [right + 1, wrong] : [right, wrong + 1];
+  streak = correct ? streak + 1 : 0;
+  save();
+  render();
+  if (correct) nextTimer = setTimeout(nextTask, CORRECT_DELAY);
+}
+
+function renderCard({ rank, suit }) {
+  const red = suit === "♥" || suit === "♦";
+  return h("div", { className: `card${red ? " red" : ""}` },
+    h("b", {}, rank === "T" ? "10" : rank), h("span", {}, `${suit}\uFE0E`));
+}
+
+function renderSeat({ seat, move, bet }, index) {
+  const label = move === "hero" || move === "wait" ? "" : t(move);
+  const blind = seat === "SB" || seat === "BB";
+  return h("div", { className: `seat seat-${index} ${move}` },
+    h("div", { className: "avatar" },
+      blind || move === "fold"
+        ? h("span", {}, blind ? seat : "")
+        : h("span", { className: "backs" }, h("i"), h("i")),
+      seat === "BTN" ? h("i", { className: "dealer" }, "D") : null),
+    h("div", { className: "move" }, label),
+    bet ? h("div", { className: "bet" }, String(bet)) : null);
+}
+
+function renderMiniGrid(hand) {
+  return h("div", { className: "mini", "aria-hidden": "true" },
+    HANDS.map(({ name, color }) => h("i", { className: `${color}${name === hand.name ? " here" : ""}` })));
+}
+
+function renderFeedback() {
+  const { action, reason } = task.solution;
+  const correct = task.answer === action;
+  return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
+    h("div", {},
+      h("h2", {}, correct ? t("right") : t("wrongAnswer", { action: t(action).toLowerCase() })),
+      h("p", {}, h("b", {}, `${task.hand.name}. `), t(`reasons.${reason}`))),
+    correct || task.situation === "raised" ? null : renderMiniGrid(task.hand));
+}
+
+function renderTrain() {
+  if (!task) {
+    nextTask();
+    return null;
+  }
+  const { done, total } = progress();
+  const available = availableActions(task.situation);
+  const wrong = task.answer && task.answer !== task.solution.action;
+  return h("section", { className: "train" },
+    h("div", { className: "status" },
+      h("span", {}, t("learned", { done, total })),
+      h("span", {}, t("streak", { count: streak })),
+      h("progress", { max: total, value: done })),
+    h("div", { className: "stage" },
+      h("div", { className: "felt" }),
+      task.seats.map(renderSeat),
+      h("div", { className: `hand${task.answer ? "" : " deal"}` }, task.cards.map(renderCard))),
+    task.answer
+      ? renderFeedback()
+      : h("div", { className: "question" },
+        h("h2", {}, t(`situations.${task.situation}`)),
+        h("p", {}, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
+    wrong
+      ? h("button", { className: "primary", id: "next", onclick: nextTask }, t("next"))
+      : h("div", { className: "actions" }, ACTIONS.map((action) => h("button", {
+        className: task.answer && action === task.solution.action ? "correct" : "",
+        disabled: !available.includes(action) || (task.answer && action !== task.solution.action),
+        onclick: () => (task.answer ? nextTask() : answer(action)),
+      }, t(action)))));
+}
+
+/* Chart */
+
+function renderHandDetails(hand) {
+  return h("div", { className: "details" },
+    h("h2", {}, hand.name),
+    h("dl", {}, SITUATIONS.map((situation) => {
+      const [right, wrong] = profile.stats[itemKey(hand.name, situation)] ?? [0, 0];
+      return h("div", {},
+        h("dt", {}, t(`situationNames.${situation}`)),
+        h("dd", {}, t(solve(hand, situation).action)),
+        h("dd", { className: "score" }, `✓ ${right}  ✗ ${wrong}`));
+    })));
+}
+
+function renderTable() {
+  const learnedShare = (hand) =>
+    SITUATIONS.filter((situation) => isLearned(profile.stats[itemKey(hand.name, situation)])).length / SITUATIONS.length;
+  const colors = tableMode === "colors";
+  return h("section", { className: "table-view" },
+    h("div", { className: "segmented" }, ["colors", "progress"].map((mode) => h("button", {
+      "aria-pressed": String(tableMode === mode),
+      onclick: () => { tableMode = mode; render(); },
+    }, t(`${mode}View`)))),
+    h("div", { className: "grid" }, HANDS.map((hand) => {
+      const cell = h("button", {
+        className: `${colors ? hand.color : "level"}${hand.kind === "pair" ? " pair" : ""}${hand === selectedHand ? " selected" : ""}`,
+        onclick: () => { selectedHand = hand; render(); },
+      }, hand.name);
+      if (!colors) cell.style.setProperty("--level", `${learnedShare(hand) * 100}%`);
+      return cell;
+    })),
+    selectedHand ? renderHandDetails(selectedHand) : h("p", { className: "note" }, t("tapHint")),
+    colors
+      ? h("ul", { className: "legend" }, ["P", "G", "Y", "F"].map((color) =>
+        h("li", {}, h("i", { className: color }), t(`legend.${color}`))))
+      : null,
+    h("p", { className: "note" }, t(colors ? "legendNote" : "progressNote")));
+}
+
+/* Profile */
+
+function toggleSituation(situation, checked) {
+  const next = SITUATIONS.filter((item) => (item === situation ? checked : profile.situations.includes(item)));
+  if (next.length) {
+    profile.situations = next;
+    task = null;
+    save();
+  }
+  render();
+}
+
+function renderRestoreForm() {
+  const input = h("textarea", { rows: 3, placeholder: t("pasteCode"), "aria-label": t("pasteCode"), required: true });
+  return h("form", {
+    onsubmit: (event) => {
+      event.preventDefault();
+      const restored = importProfile(state, input.value);
+      if (!restored) {
+        showToast(t("badCode"));
+        return;
+      }
+      enter(restored);
+      showToast(t("restored"));
+    },
+  }, input, h("button", { className: "secondary" }, t("restore")));
+}
+
+async function copyCode(event) {
+  const holder = event.currentTarget.parentElement;
+  const code = exportProfile(profile);
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast(t("copied"));
+  } catch {
+    showToast(t("copyFailed"));
+    holder.append(h("textarea", { rows: 3, readOnly: true, value: code }));
+  }
+}
+
+function renderProfile() {
+  return h("section", { className: "profile" },
+    h("h1", {}, profile.name),
+    h("h2", {}, t("whatToTrain")),
+    h("div", { className: "options" }, SITUATIONS.map((situation) => h("label", {},
+      h("input", {
+        type: "checkbox",
+        checked: profile.situations.includes(situation),
+        onchange: (event) => toggleSituation(situation, event.target.checked),
+      }),
+      t(`situationNames.${situation}`)))),
+    h("h2", {}, t("language")),
+    renderLanguages(),
+    h("h2", {}, t("transfer")),
+    h("p", { className: "note" }, t("transferNote")),
+    h("div", { className: "stack" }, h("button", { className: "secondary", onclick: copyCode }, t("copyCode"))),
+    renderRestoreForm(),
+    h("div", { className: "stack last" },
+      h("button", { className: "secondary", onclick: leave }, t("switchProfile")),
+      h("button", { className: "danger", onclick: resetProgress }, t("reset"))));
+}
+
+function renderLanguages() {
+  return h("div", { className: "segmented" }, Object.entries(LANGUAGES).map(([code, name]) => h("button", {
+    type: "button",
+    "aria-pressed": String(state.language === code),
+    onclick: () => {
+      state.language = code;
+      setLanguage(code);
+      save();
+      render();
+    },
+  }, name)));
+}
+
+function resetProgress() {
+  if (!confirm(t("resetConfirm", { name: profile.name }))) return;
+  profile.stats = {};
+  streak = 0;
+  task = null;
+  save();
+  render();
+}
+
+function enter(nextProfile) {
+  profile = nextProfile;
+  state.current = profile.name;
+  view = "train";
+  task = null;
+  streak = 0;
+  recent = [];
+  save();
+  navigator.storage?.persist?.().catch(() => {});
+  render();
+}
+
+function leave() {
+  clearTimeout(nextTimer);
+  profile = null;
+  state.current = null;
+  save();
+  render();
+}
+
+function renderLogin() {
+  const input = h("input", {
+    id: "nickname", maxLength: MAX_NAME_LENGTH, required: true, autocomplete: "nickname", placeholder: t("nickname"),
+    "aria-label": t("nickname"),
+  });
+  return h("section", { className: "login" },
+    h("div", { className: "hand hero-hand" }, renderCard({ rank: "A", suit: "♠" }), renderCard({ rank: "K", suit: "♥" })),
+    h("h1", {}, "Poker Trainer"),
+    h("p", {}, t("tagline")),
+    h("form", {
+      onsubmit: (event) => {
+        event.preventDefault();
+        const opened = openProfile(state, input.value);
+        if (opened) enter(opened);
+      },
+    }, input, h("button", { className: "primary" }, t("start"))),
+    state.profiles.length
+      ? h("div", { className: "saved" }, h("h2", {}, t("continueAs")),
+        state.profiles.map((item) => h("button", { className: "secondary", onclick: () => enter(item) }, item.name)))
+      : null,
+    h("details", {}, h("summary", {}, t("haveCode")), renderRestoreForm()),
+    renderLanguages());
+}
+
+/* Shell */
+
+function render() {
+  if (!profile) {
+    root.replaceChildren(renderLogin());
+    return;
+  }
+  const content = { train: renderTrain, table: renderTable, profile: renderProfile }[view]();
+  if (!content) return;
+  root.replaceChildren(
+    h("nav", {}, VIEWS.map((name) => h("button", {
+      "aria-current": view === name ? "page" : "false",
+      onclick: () => {
+        clearTimeout(nextTimer);
+        if (task?.answer) task = null;
+        view = name;
+        render();
+        scrollTo(0, 0);
+      },
+    }, t(name)))),
+    h("main", {}, content));
+}
+
+document.addEventListener("keydown", (event) => {
+  if (!profile || view !== "train" || !task || event.repeat) return;
+  const action = ACTIONS[Number(event.key) - 1];
+  if (action) answer(action);
+  else if (event.key === "Enter" && task.answer) {
+    event.preventDefault();
+    nextTask();
+  }
+});
+
+render();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(console.error);

@@ -1,0 +1,68 @@
+export const RANKS = "AKQJT98765432";
+
+// P = premium, G = playable, Y = marginal, F = fold. Suited hands sit above the diagonal.
+const COLORS = [
+  "PPPPPGGGGGGGG",
+  "PPPPPGGYYYYYY",
+  "PGPPPGGYYYFFF",
+  "GGGPPGGYYFFFF",
+  "GGGGPGGYYFFFF",
+  "YYYYYGGGYYFFF",
+  "YYYYYYGGGYFFF",
+  "YFFFFYYGGGYFF",
+  "YFFFFFYYYGGYF",
+  "YFFFFFFYYYGGY",
+  "YFFFFFFFYYYGY",
+  "YFFFFFFFFYYYY",
+  "YFFFFFFFFFFFY",
+];
+
+export const SITUATIONS = ["early", "middle", "dealer", "raised", "bigBlind"];
+
+const STRONG_PLAYABLE = new Set(["99", "88", "AJo", "KQo"]);
+const RERAISE = new Set(["AA", "KK", "QQ", "AKs", "AKo"]);
+const CALL_RAISE = new Set(["JJ", "TT", "AQs", "AQo"]);
+
+export const HANDS = [...RANKS].flatMap((_, row) =>
+  [...RANKS].map((_, col) => {
+    const high = RANKS[Math.min(row, col)];
+    const low = RANKS[Math.max(row, col)];
+    const kind = row === col ? "pair" : row < col ? "suited" : "offsuit";
+    const suffix = { pair: "", suited: "s", offsuit: "o" }[kind];
+    return { name: high + low + suffix, high, low, kind, color: COLORS[row][col] };
+  }),
+);
+
+export const HAND_BY_NAME = new Map(HANDS.map((hand) => [hand.name, hand]));
+
+/** Returns the right action and the key of its explanation. */
+export function solve(hand, situation) {
+  const { name, color, kind } = hand;
+  if (situation === "raised") {
+    if (RERAISE.has(name)) return { action: "raise", reason: "raisedReraise" };
+    if (CALL_RAISE.has(name)) return { action: "call", reason: "raisedCall" };
+    if (kind === "pair") return { action: "call", reason: "raisedPair" };
+    return { action: "fold", reason: "raisedFold" };
+  }
+  if (situation === "bigBlind") {
+    return color === "P"
+      ? { action: "raise", reason: "blindRaise" }
+      : { action: "check", reason: "blindCheck" };
+  }
+  if (color === "P") return { action: "raise", reason: "green" };
+  if (color === "F") return { action: "fold", reason: "gray" };
+  if (color === "Y") {
+    return situation === "dealer"
+      ? { action: "raise", reason: "yellowDealer" }
+      : { action: "fold", reason: "yellowFold" };
+  }
+  if (situation !== "early") return { action: "raise", reason: "blueRaise" };
+  return STRONG_PLAYABLE.has(name)
+    ? { action: "raise", reason: "blueStrong" }
+    : { action: "fold", reason: "blueFold" };
+}
+
+/** Check is only possible when there is nothing to pay; call only when there is. */
+export function availableActions(situation) {
+  return situation === "bigBlind" ? ["fold", "check", "raise"] : ["fold", "call", "raise"];
+}

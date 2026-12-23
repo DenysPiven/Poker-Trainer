@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { availableActions, HAND_BY_NAME, HANDS, SITUATIONS, solve } from "../js/chart.js";
+import { dealCards, dealSpot } from "../js/spot.js";
+import { exportProfile, importProfile } from "../js/storage.js";
+import { buildItems, pickItem, weight } from "../js/trainer.js";
+
+const action = (name, situation) => solve(HAND_BY_NAME.get(name), situation).action;
+
+test("chart has 169 unique hands covering all 1326 combinations", () => {
+  assert.equal(HAND_BY_NAME.size, 169);
+  const combos = { pair: 6, suited: 4, offsuit: 12 };
+  assert.equal(HANDS.reduce((sum, { kind }) => sum + combos[kind], 0), 1326);
+  assert.ok(HANDS.every(({ color }) => "PGYF".includes(color)));
+});
+
+test("answers follow the chart", () => {
+  assert.equal(action("AA", "early"), "raise");
+  assert.equal(action("KJo", "early"), "fold");
+  assert.equal(action("KJo", "middle"), "raise");
+  assert.equal(action("A6o", "middle"), "fold");
+  assert.equal(action("A6o", "dealer"), "raise");
+  assert.equal(action("72o", "dealer"), "fold");
+  assert.equal(action("72o", "bigBlind"), "check");
+  assert.equal(action("AKo", "raised"), "raise");
+  assert.equal(action("22", "raised"), "call");
+  assert.equal(action("KQs", "raised"), "fold");
+});
+
+test("the right answer is always available and matches the table", () => {
+  for (const situation of SITUATIONS) {
+    for (const hand of HANDS) {
+      assert.ok(availableActions(situation).includes(solve(hand, situation).action));
+      const { seats, toCall } = dealSpot(situation);
+      assert.equal(seats.length, 6);
+      assert.equal(toCall === 0, situation === "bigBlind");
+      const [a, b] = dealCards(hand);
+      assert.equal(a.suit === b.suit, hand.kind === "suited");
+    }
+  }
+});
+
+test("mistakes return soon and known hands fade", () => {
+  assert.ok(weight([0, 2]) > weight() && weight() > weight([3, 0]));
+  const items = buildItems(["early"]);
+  const stats = { "AA:early": [0, 1], "KK:early": [1, 0] };
+  const counts = {};
+  for (let i = 0; i < 4000; i++) {
+    const { key } = pickItem(items, stats);
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  assert.ok(counts["AA:early"] > 800);
+  assert.equal(counts["KK:early"], undefined);
+  assert.notEqual(pickItem(items, stats, ["AA:early"]).key, "AA:early");
+});
+
+test("profile survives a transfer", () => {
+  const source = { name: "Гравець", stats: { "AA:early": [3, 1], "bad:key": [1, 1] }, situations: ["early"] };
+  const state = { profiles: [], current: null };
+  const restored = importProfile(state, exportProfile(source));
+  assert.equal(restored.name, "Гравець");
+  assert.deepEqual(restored.stats, { "AA:early": [3, 1] });
+  assert.deepEqual(restored.situations, ["early"]);
+  assert.equal(importProfile(state, "garbage"), null);
+});
