@@ -9,7 +9,7 @@ const strings = {
   profile: "Profile",
   fold: "Fold", check: "Check", call: "Call", raise: "Raise",
   next: "Next",
-  right: "Correct",
+  right: "Correct:",
   failed: "Failed:",
   learned: "Learned {done} of {total}",
   streak: "Streak: {count}",

@@ -133,7 +133,6 @@ progress::-moz-progress-bar { background: var(--green); }
 .actions .act-raise { background: var(--act-raise); }
 .actions button:active { filter: brightness(1.2); }
 .actions button:disabled:disabled { background: var(--surface); color: #6d8679; cursor: default; }
-.actions .correct { outline: 3px solid var(--text); outline-offset: 2px; }
 .text-fold { color: var(--act-fold); } .text-check { color: var(--act-check); } .text-call { color: var(--act-call); } .text-raise { color: var(--act-raise); }
 
 /* Chart */

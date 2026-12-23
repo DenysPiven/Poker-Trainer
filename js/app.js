@@ -10,7 +10,6 @@ import { buildItems, isLearned, itemKey, pickItem } from "./trainer.js";
 
 const ACTIONS = ["fold", "check", "call", "raise"];
 const VIEWS = ["train", "table", "profile"];
-const CORRECT_DELAY = 1100;
 const ARROWS = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowRight: [1, 0] };
 
 const root = document.getElementById("app");
@@ -23,7 +22,6 @@ let selectedHand = null;
 let task = profile && restoreTask();
 let streak = 0;
 let recent = [];
-let nextTimer = 0;
 
 /** Small element builder: strings become text nodes, so user input is never parsed as HTML. */
 function h(tag, props = {}, ...children) {
@@ -72,7 +70,6 @@ function restoreTask() {
 }
 
 function nextTask() {
-  clearTimeout(nextTimer);
   const item = pickItem(buildItems(profile.situations), profile.stats, recent);
   recent = [...recent, item.key].slice(-8);
   const situation = pickSeating(item.situation);
@@ -98,7 +95,6 @@ function answer(action) {
   streak = correct ? streak + 1 : 0;
   save();
   render();
-  if (correct) nextTimer = setTimeout(nextTask, CORRECT_DELAY);
 }
 
 function renderCard({ rank, suit }) {
@@ -130,9 +126,9 @@ function renderFeedback() {
   const correct = task.answer === action;
   return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
     h("div", {},
-      h("h2", {}, correct ? t("right") : [t("failed"), " ", h("span", { className: `text-${action}` }, t(action))]),
+      h("h2", {}, t(correct ? "right" : "failed"), " ", h("span", { className: `text-${action}` }, t(action))),
       h("p", {}, h("b", {}, `${placeName()}, ${task.hand.name}. `), t(`reasons.${reason}`))),
-    correct ? null : renderMiniGrid(task));
+    renderMiniGrid(task));
 }
 
 function renderTrain() {
@@ -142,7 +138,6 @@ function renderTrain() {
   }
   const { done, total } = progress();
   const available = availableActions(task.situation);
-  const wrong = task.answer && task.answer !== task.solution.action;
   return h("section", { className: "train" },
     h("div", { className: "status" },
       h("span", {}, t("learned", { done, total })),
@@ -157,12 +152,12 @@ function renderTrain() {
       : h("div", { className: "question" },
         h("h2", {}, placeName()),
         h("p", {}, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
-    wrong
+    task.answer
       ? h("button", { className: "primary", id: "next", onclick: nextTask }, t("next"))
       : h("div", { className: "actions" }, ACTIONS.map((action) => h("button", {
-        className: `act-${action}${task.answer && action === task.solution.action ? " correct" : ""}`,
-        disabled: !available.includes(action) || (task.answer && action !== task.solution.action),
-        onclick: () => (task.answer ? nextTask() : answer(action)),
+        className: `act-${action}`,
+        disabled: !available.includes(action),
+        onclick: () => answer(action),
       }, t(action)))));
 }
 
@@ -316,7 +311,6 @@ function enter(nextProfile) {
 }
 
 function leave() {
-  clearTimeout(nextTimer);
   profile = null;
   state.current = null;
   save();
@@ -359,7 +353,6 @@ function render() {
     h("nav", {}, VIEWS.map((name) => h("button", {
       "aria-current": view === name ? "page" : "false",
       onclick: () => {
-        clearTimeout(nextTimer);
         if (task?.answer) task = null;
         view = name;
         render();
