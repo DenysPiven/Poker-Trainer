@@ -7,7 +7,7 @@ import { t } from "./strings.js";
 import { buildItems, isLearned, itemKey, pickItem } from "./trainer.js";
 
 const ACTIONS = ["fold", "check", "call", "raise"];
-const TABLE_TABS = ["early", "middle", "dealer", "bigBlind", "raised"];
+const TABLE_TABS = ["early", "middle", "dealer", "called", "raised", "bigBlind"];
 const VIEWS = ["train", "table", "profile"];
 const CORRECT_DELAY = 1100;
 const ARROWS = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowRight: [1, 0] };

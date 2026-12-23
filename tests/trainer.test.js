@@ -15,6 +15,10 @@ test("chart has 169 unique hands covering all 1326 combinations", () => {
 });
 
 test("answers follow the chart", () => {
+  assert.equal(action("99", "called"), "raise");
+  assert.equal(action("22", "called"), "call");
+  assert.equal(action("KJo", "called"), "call");
+  assert.equal(action("A6o", "called"), "fold");
   assert.equal(action("AQo", "raised"), "call");
   assert.equal(action("AJs", "raised"), "fold");
   assert.equal(action("AA", "early"), "raise");
@@ -57,13 +61,15 @@ test("mistakes return soon and known hands fade", () => {
 });
 
 test("profile survives a transfer", () => {
-  const source = { name: "Гравець", stats: { "AA:early": [3, 1], "bad:key": [1, 1] }, situations: ["early"] };
+  const source = { name: "Гравець", stats: { "AA:early": [3, 1], "bad:key": [1, 1] }, situations: ["early"], known: [...SITUATIONS] };
   const state = { profiles: [], current: null };
   const restored = importProfile(state, exportProfile(source));
   assert.equal(restored.name, "Гравець");
   assert.deepEqual(restored.stats, { "AA:early": [3, 1] });
   assert.deepEqual(restored.situations, ["early"]);
   assert.equal(importProfile(state, "garbage"), null);
+  const older = { name: "Old", stats: {}, situations: ["early"] };
+  assert.deepEqual(importProfile(state, exportProfile(older)).situations, ["early", "called"]);
 });
 
 test("arrows move through the chart and stop at its edges", () => {

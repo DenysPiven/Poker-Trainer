@@ -19,8 +19,15 @@ function cleanStats(raw) {
 function cleanProfile(raw) {
   const name = String(raw?.name ?? "").trim().slice(0, MAX_NAME_LENGTH);
   if (!name) return null;
-  const situations = SITUATIONS.filter((situation) => raw.situations?.includes?.(situation));
-  return { name, stats: cleanStats(raw.stats), situations: situations.length ? situations : [...SITUATIONS] };
+  // Situations added to the game after the profile was saved are switched on once.
+  const known = Array.isArray(raw.known) ? raw.known : ["early", "middle", "dealer", "raised", "bigBlind"];
+  const situations = SITUATIONS.filter((item) => raw.situations?.includes?.(item) || !known.includes(item));
+  return {
+    name,
+    stats: cleanStats(raw.stats),
+    situations: situations.length ? situations : [...SITUATIONS],
+    known: [...SITUATIONS],
+  };
 }
 
 export function loadState() {
@@ -83,7 +90,7 @@ export function openProfile(state, rawName) {
   if (!name) return null;
   let profile = state.profiles.find((item) => item.name.toLowerCase() === name.toLowerCase());
   if (!profile) {
-    profile = { name, stats: {}, situations: [...SITUATIONS] };
+    profile = { name, stats: {}, situations: [...SITUATIONS], known: [...SITUATIONS] };
     state.profiles.push(profile);
   }
   state.current = profile.name;

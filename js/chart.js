@@ -16,7 +16,7 @@ function tierOf({ name, high, low, kind }) {
   return "F";
 }
 
-export const SITUATIONS = ["early", "middle", "dealer", "raised", "bigBlind"];
+export const SITUATIONS = ["early", "middle", "dealer", "called", "raised", "bigBlind"];
 
 const RERAISE = new Set(["AA", "KK", "QQ", "AKs", "AKo"]);
 const CALL_RAISE = new Set(["JJ", "TT", "AQs", "AQo"]);
@@ -42,6 +42,11 @@ export function solve(hand, situation) {
     if (CALL_RAISE.has(name)) return { action: "call", reason: "raisedCall" };
     if (kind === "pair") return { action: "call", reason: "raisedPair" };
     return { action: "fold", reason: "raisedFold" };
+  }
+  if (situation === "called") {
+    if (tier === "P") return { action: "raise", reason: "calledRaise" };
+    if (kind === "pair") return { action: "call", reason: "calledPair" };
+    return tier === "G" ? { action: "call", reason: "calledCall" } : { action: "fold", reason: "calledFold" };
   }
   if (situation === "bigBlind") {
     return tier === "P"

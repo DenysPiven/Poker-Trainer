@@ -4,6 +4,7 @@ const ACTING_ORDER = ["UTG", "MP", "CO", "BTN", "SB", "BB"];
 const SUITS = ["♠", "♥", "♦", "♣"];
 const BLINDS = { SB: 1, BB: 2 };
 const RAISE_TO = 6;
+const CALL_CHANCE = 0.5;
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -11,6 +12,7 @@ const HERO_SEATS = {
   early: ["UTG"],
   middle: ["MP", "CO"],
   dealer: ["BTN"],
+  called: ["MP", "CO", "BTN", "SB"],
   raised: ["MP", "CO", "BTN", "SB", "BB"],
   bigBlind: ["BB"],
 };
@@ -19,17 +21,20 @@ const HERO_SEATS = {
 export function dealSpot(situation) {
   const hero = pick(HERO_SEATS[situation]);
   const before = ACTING_ORDER.slice(0, ACTING_ORDER.indexOf(hero));
-  const active = situation === "raised" || situation === "bigBlind" ? pick(before) : null;
-  const activeMove = situation === "raised" ? "raise" : "call";
+  const raiser = situation === "raised" ? pick(before) : null;
+  const callers = new Set();
+  if (situation === "called" || situation === "bigBlind") {
+    callers.add(pick(before));
+    for (const seat of before) if (Math.random() < CALL_CHANCE) callers.add(seat);
+  }
   const heroIndex = SEATS.indexOf(hero);
 
   const seats = SEATS.map((_, offset) => {
     const seat = SEATS[(heroIndex + offset) % SEATS.length];
     const blind = BLINDS[seat] ?? 0;
     if (seat === hero) return { seat, move: "hero", bet: blind };
-    if (seat === active) {
-      return { seat, move: activeMove, bet: activeMove === "raise" ? RAISE_TO : BLINDS.BB };
-    }
+    if (seat === raiser) return { seat, move: "raise", bet: RAISE_TO };
+    if (callers.has(seat)) return { seat, move: "call", bet: BLINDS.BB };
     if (before.includes(seat)) return { seat, move: "fold", bet: blind };
     return { seat, move: "wait", bet: blind };
   });
