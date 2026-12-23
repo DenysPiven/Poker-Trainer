@@ -153,7 +153,9 @@ progress::-moz-progress-bar { background: var(--green); }
 .rules { display: grid; gap: 12px; }
 .rules h2 + .legend { margin: 0; }
 .rules p + h2 { margin-top: 12px; }
-.legend b { flex: none; width: 52px; }
+.legend > li > b { flex: none; width: 52px; }
+.legend div b, .legend div span { display: block; }
+.legend div span { color: var(--dim); font-size: 16px; }
 .legend li { display: flex; align-items: center; gap: 12px; }
 .legend i { flex: none; width: 22px; height: 22px; border-radius: 3px; }
 .details dl > div { display: grid; grid-template-columns: 1fr auto 82px; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }

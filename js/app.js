@@ -177,7 +177,7 @@ function renderTable() {
       ? h("div", { className: "rules" },
         h("h2", {}, t("nobodyRaised")),
         h("ul", { className: "legend" }, ["P", "G", "Y", "F"].map((color) =>
-          h("li", {}, h("i", { className: color }), t(`legend.${color}`)))),
+          h("li", {}, h("i", { className: color }), h("div", {}, h("b", {}, t(`legend.${color}`)), h("span", {}, t(`hands.${color}`)))))),
         h("p", {}, t("bigBlindRule")),
         h("h2", {}, t("someoneRaised")),
         h("ul", { className: "legend" }, ["raise", "call", "fold"].map((action) =>

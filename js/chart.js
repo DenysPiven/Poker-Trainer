@@ -1,26 +1,25 @@
 export const RANKS = "AKQJT98765432";
 
-// P = premium, G = playable, Y = marginal, F = fold. Suited hands sit above the diagonal.
-const COLORS = [
-  "PPPPPGGGGGGGG",
-  "PPPPPGGYYYYYY",
-  "PPPPPGGYYYFFF",
-  "PGGPPGGYYFFFF",
-  "GGGGPGGYYFFFF",
-  "YYYYYPGGYYFFF",
-  "YYYYYYPGGYFFF",
-  "YFFFFYYPGGYFF",
-  "YFFFFFYYYGGYF",
-  "YFFFFFFYYYGGY",
-  "YFFFFFFFYYYGY",
-  "YFFFFFFFFYYYY",
-  "YFFFFFFFFFFFY",
-];
+const GREEN_OFFSUIT = new Set(["AKo", "AQo", "AJo", "KQo"]);
+
+/** P = green, G = blue, Y = yellow, F = gray. Every color is a short rule that can be memorized in words. */
+function colorOf({ name, high, low, kind }) {
+  const highIndex = RANKS.indexOf(high);
+  const lowIndex = RANKS.indexOf(low);
+  const atLeast = (rank) => lowIndex <= RANKS.indexOf(rank);
+  const suited = kind === "suited";
+  if (kind === "pair") return atLeast("7") ? "P" : "Y";
+  if ((suited && atLeast("T")) || GREEN_OFFSUIT.has(name)) return "P";
+  if (atLeast("T")) return "G";
+  if (suited && (high === "A" || (lowIndex - highIndex === 1 && atLeast("4")))) return "G";
+  if (high === "A" || atLeast("9") || (suited && "KQ".includes(high))) return "Y";
+  return "F";
+}
 
 export const SITUATIONS = ["early", "middle", "dealer", "raised", "bigBlind"];
 
 const RERAISE = new Set(["AA", "KK", "QQ", "AKs", "AKo"]);
-const CALL_RAISE = new Set(["JJ", "TT", "AQs", "AQo"]);
+const CALL_RAISE = new Set(["JJ", "TT"]);
 
 export const HANDS = [...RANKS].flatMap((_, row) =>
   [...RANKS].map((_, col) => {
@@ -28,7 +27,8 @@ export const HANDS = [...RANKS].flatMap((_, row) =>
     const low = RANKS[Math.max(row, col)];
     const kind = row === col ? "pair" : row < col ? "suited" : "offsuit";
     const suffix = { pair: "", suited: "s", offsuit: "o" }[kind];
-    return { name: high + low + suffix, high, low, kind, color: COLORS[row][col] };
+    const hand = { name: high + low + suffix, high, low, kind };
+    return { ...hand, color: colorOf(hand) };
   }),
 );
 
