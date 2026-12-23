@@ -15,9 +15,9 @@ const strings = {
   streak: "Streak: {count}",
   toCall: "To call: {amount}",
   nothingToCall: "Nothing to call",
-  seats: {
-    UTG: "You are first", MP: "You are in the middle", CO: "You are in the middle", BTN: "You are the dealer",
-    SB: "You are the small blind", BB: "You are the big blind",
+  seats: { UTG: "First", MP: "Middle", CO: "Middle", BTN: "Dealer", SB: "Small blind", BB: "Big blind" },
+  events: {
+    middle: "All folded", dealer: "All folded", called: "Someone called", bigBlind: "Someone called", raised: "Someone raised",
   },
   tabs: { all: "All", early: "First", middle: "Middle", dealer: "Dealer", called: "Called", raised: "Raised" },
   captions: {

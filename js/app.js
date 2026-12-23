@@ -55,7 +55,11 @@ function progress() {
 
 /* Training */
 
-const chartName = () => t(`tabs.${learnedAs(task.situation)}`);
+/** The seat and what happened before it, for example "Middle · Someone called". */
+function placeName() {
+  const seat = t(`seats.${task.seats[0].seat}`);
+  return task.situation === "early" ? seat : `${seat} · ${t(`events.${task.situation}`)}`;
+}
 
 function restoreTask() {
   const pending = loadPending(profile);
@@ -127,7 +131,7 @@ function renderFeedback() {
   return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
     h("div", {},
       h("h2", {}, correct ? t("right") : [t("failed"), " ", h("span", { className: `text-${action}` }, t(action))]),
-      h("p", {}, h("b", {}, `${chartName()}, ${task.hand.name}. `), t(`reasons.${reason}`))),
+      h("p", {}, h("b", {}, `${placeName()}, ${task.hand.name}. `), t(`reasons.${reason}`))),
     correct ? null : renderMiniGrid(task));
 }
 
@@ -151,8 +155,8 @@ function renderTrain() {
     task.answer
       ? renderFeedback()
       : h("div", { className: "question" },
-        h("h2", {}, chartName()),
-        h("p", {}, `${t(`seats.${task.seats[0].seat}`)}. `, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
+        h("h2", {}, placeName()),
+        h("p", {}, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
     wrong
       ? h("button", { className: "primary", id: "next", onclick: nextTask }, t("next"))
       : h("div", { className: "actions" }, ACTIONS.map((action) => h("button", {
