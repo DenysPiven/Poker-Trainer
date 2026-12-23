@@ -11,7 +11,7 @@ test("chart has 169 unique hands covering all 1326 combinations", () => {
   assert.equal(HAND_BY_NAME.size, 169);
   const combos = { pair: 6, suited: 4, offsuit: 12 };
   assert.equal(HANDS.reduce((sum, { kind }) => sum + combos[kind], 0), 1326);
-  assert.ok(HANDS.every(({ color }) => "PGYF".includes(color)));
+  assert.ok(HANDS.every(({ tier }) => "PGYF".includes(tier)));
 });
 
 test("answers follow the chart", () => {
@@ -76,7 +76,7 @@ test("arrows move through the chart and stop at its edges", () => {
   assert.equal(move("22", 0, 1), "22");
 });
 
-test("the color rules have no exceptions", () => {
+test("the tier rules have no exceptions", () => {
   const expected = {
     P: ["raise", "raise", "raise", "raise"],
     G: ["fold", "raise", "raise", "check"],
@@ -85,9 +85,9 @@ test("the color rules have no exceptions", () => {
   };
   for (const hand of HANDS) {
     const actions = ["early", "middle", "dealer", "bigBlind"].map((situation) => solve(hand, situation).action);
-    assert.deepEqual(actions, expected[hand.color], hand.name);
+    assert.deepEqual(actions, expected[hand.tier], hand.name);
   }
-  assert.ok(["99", "88", "77", "AJo", "KQo"].every((name) => HAND_BY_NAME.get(name).color === "P"));
+  assert.ok(["99", "88", "77", "AJo", "KQo"].every((name) => HAND_BY_NAME.get(name).tier === "P"));
 });
 
 test("an unanswered deal survives a reload and belongs to its profile", () => {

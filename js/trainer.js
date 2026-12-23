@@ -45,5 +45,5 @@ export function pickItem(items, stats, recent = [], random = Math.random) {
     return weightedPick(weak, byStats, random);
   }
   // Obvious folds are introduced later than hands that need a decision.
-  return weightedPick(unseen, (item) => (item.hand.color === "F" ? TRIVIAL_NEW_WEIGHT : 1), random);
+  return weightedPick(unseen, (item) => (item.hand.tier === "F" ? TRIVIAL_NEW_WEIGHT : 1), random);
 }

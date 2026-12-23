@@ -2,8 +2,8 @@ export const RANKS = "AKQJT98765432";
 
 const GREEN_OFFSUIT = new Set(["AKo", "AQo", "AJo", "KQo"]);
 
-/** P = green, G = blue, Y = yellow, F = gray. Every color is a short rule that can be memorized in words. */
-function colorOf({ name, high, low, kind }) {
+/** P = raise from any seat, G = raise unless first, Y = raise only as the dealer, F = fold. Each tier is a short rule in words. */
+function tierOf({ name, high, low, kind }) {
   const highIndex = RANKS.indexOf(high);
   const lowIndex = RANKS.indexOf(low);
   const atLeast = (rank) => lowIndex <= RANKS.indexOf(rank);
@@ -28,7 +28,7 @@ export const HANDS = [...RANKS].flatMap((_, row) =>
     const kind = row === col ? "pair" : row < col ? "suited" : "offsuit";
     const suffix = { pair: "", suited: "s", offsuit: "o" }[kind];
     const hand = { name: high + low + suffix, high, low, kind };
-    return { ...hand, color: colorOf(hand) };
+    return { ...hand, tier: tierOf(hand) };
   }),
 );
 
@@ -36,7 +36,7 @@ export const HAND_BY_NAME = new Map(HANDS.map((hand) => [hand.name, hand]));
 
 /** Returns the right action and the key of its explanation. */
 export function solve(hand, situation) {
-  const { name, color, kind } = hand;
+  const { name, tier, kind } = hand;
   if (situation === "raised") {
     if (RERAISE.has(name)) return { action: "raise", reason: "raisedReraise" };
     if (CALL_RAISE.has(name)) return { action: "call", reason: "raisedCall" };
@@ -44,20 +44,20 @@ export function solve(hand, situation) {
     return { action: "fold", reason: "raisedFold" };
   }
   if (situation === "bigBlind") {
-    return color === "P"
+    return tier === "P"
       ? { action: "raise", reason: "blindRaise" }
       : { action: "check", reason: "blindCheck" };
   }
-  if (color === "P") return { action: "raise", reason: "green" };
-  if (color === "F") return { action: "fold", reason: "gray" };
-  if (color === "Y") {
+  if (tier === "P") return { action: "raise", reason: "strong" };
+  if (tier === "F") return { action: "fold", reason: "weak" };
+  if (tier === "Y") {
     return situation === "dealer"
-      ? { action: "raise", reason: "yellowDealer" }
-      : { action: "fold", reason: "yellowFold" };
+      ? { action: "raise", reason: "dealerRaise" }
+      : { action: "fold", reason: "dealerFold" };
   }
   return situation === "early"
-    ? { action: "fold", reason: "blueFold" }
-    : { action: "raise", reason: "blueRaise" };
+    ? { action: "fold", reason: "goodFold" }
+    : { action: "raise", reason: "goodRaise" };
 }
 
 /** Check is only possible when there is nothing to pay; call only when there is. */

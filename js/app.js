@@ -7,6 +7,7 @@ import { t } from "./strings.js";
 import { buildItems, isLearned, itemKey, pickItem } from "./trainer.js";
 
 const ACTIONS = ["fold", "check", "call", "raise"];
+const TABLE_TABS = ["early", "middle", "dealer", "bigBlind", "raised"];
 const VIEWS = ["train", "table", "profile"];
 const CORRECT_DELAY = 1100;
 const ARROWS = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowRight: [1, 0] };
@@ -15,7 +16,8 @@ const root = document.getElementById("app");
 const state = loadState();
 let profile = state.profiles.find(({ name }) => name === state.current) ?? null;
 let view = "train";
-let tableMode = "colors";
+let tableMode = "actions";
+let tableSituation = "early";
 let selectedHand = null;
 let task = profile && restoreTask();
 let streak = 0;
@@ -109,9 +111,9 @@ function renderSeat({ seat, move, bet }, index) {
     bet ? h("div", { className: "bet" }, String(bet)) : null);
 }
 
-function renderMiniGrid(hand) {
+function renderMiniGrid({ hand, situation }) {
   return h("div", { className: "mini", "aria-hidden": "true" },
-    HANDS.map(({ name, color }) => h("i", { className: `${color}${name === hand.name ? " here" : ""}` })));
+    HANDS.map((item) => h("i", { className: `on-${solve(item, situation).action}${item === hand ? " here" : ""}` })));
 }
 
 function renderFeedback() {
@@ -121,7 +123,7 @@ function renderFeedback() {
     h("div", {},
       h("h2", {}, correct ? t("right") : t("wrongAnswer", { action: t(action) })),
       h("p", {}, h("b", {}, `${task.hand.name}. `), t(`reasons.${reason}`))),
-    correct || task.situation === "raised" ? null : renderMiniGrid(task.hand));
+    correct ? null : renderMiniGrid(task));
 }
 
 function renderTrain() {
@@ -169,35 +171,46 @@ function renderHandDetails(hand) {
     })));
 }
 
+function renderSegmented(label, options, selected, getText, onSelect) {
+  return h("div", { className: "segmented", role: "group", "aria-label": label }, options.map((option) => h("button", {
+    "aria-pressed": String(option === selected),
+    onclick: () => { onSelect(option); render(); },
+  }, getText(option))));
+}
+
+function renderRules(situation) {
+  return h("div", { className: "rules" },
+    h("h2", {}, t(`situations.${situation}`)),
+    h("p", { className: "note" }, t(`hints.${situation}`)),
+    h("ul", {}, ["raise", "call", "check", "fold"]
+      .filter((action) => HANDS.some((hand) => solve(hand, situation).action === action))
+      .map((action) => h("li", {},
+        h("b", { className: `on-${action}` }, t(action)),
+        h("span", {}, t(`rules.${situation}.${action}`))))));
+}
+
 function renderTable() {
   const learnedShare = (hand) =>
     SITUATIONS.filter((situation) => isLearned(profile.stats[itemKey(hand.name, situation)])).length / SITUATIONS.length;
-  const colors = tableMode === "colors";
+  const showActions = tableMode === "actions";
   return h("section", { className: "table-view" },
-    h("div", { className: "segmented" }, ["colors", "progress"].map((mode) => h("button", {
-      "aria-pressed": String(tableMode === mode),
-      onclick: () => { tableMode = mode; render(); },
-    }, t(`${mode}View`)))),
+    renderSegmented(t("table"), ["actions", "progress"], tableMode, (mode) => t(`${mode}View`), (mode) => { tableMode = mode; }),
+    showActions
+      ? renderSegmented(t("whereYouSit"), TABLE_TABS, tableSituation, (tab) => t(`tabs.${tab}`), (tab) => { tableSituation = tab; })
+      : null,
     h("div", { className: "grid" }, HANDS.map((hand) => {
+      const color = showActions ? `on-${solve(hand, tableSituation).action}` : "level";
       const cell = h("button", {
-        className: `${colors ? hand.color : "level"}${hand.kind === "pair" ? " pair" : ""}${hand === selectedHand ? " selected" : ""}`,
+        className: `${color}${hand.kind === "pair" ? " pair" : ""}${hand === selectedHand ? " selected" : ""}`,
         onclick: () => { selectedHand = hand; render(); },
       }, hand.name);
-      if (!colors) cell.style.setProperty("--level", `${learnedShare(hand) * 100}%`);
+      if (!showActions) cell.style.setProperty("--level", `${learnedShare(hand) * 100}%`);
       return cell;
     })),
-    selectedHand ? renderHandDetails(selectedHand) : h("p", { className: "note" }, t("tapHint")),
-    colors
-      ? h("div", { className: "rules" },
-        h("h2", {}, t("nobodyRaised")),
-        h("ul", { className: "legend" }, ["P", "G", "Y", "F"].map((color) =>
-          h("li", {}, h("i", { className: color }), h("div", {}, h("b", {}, t(`legend.${color}`)), h("span", {}, t(`hands.${color}`)))))),
-        h("p", {}, t("bigBlindRule")),
-        h("h2", {}, t("someoneRaised")),
-        h("ul", { className: "legend" }, ["raise", "call", "fold"].map((action) =>
-          h("li", {}, h("b", { className: `text-${action}` }, t(action)), t(`raisedRules.${action}`)))))
-      : null,
-    h("p", { className: "note" }, t(colors ? "legendNote" : "progressNote")));
+    selectedHand ? renderHandDetails(selectedHand) : null,
+    showActions ? renderRules(tableSituation) : null,
+    selectedHand ? null : h("p", { className: "note" }, t("tapHint")),
+    h("p", { className: "note" }, t(showActions ? "legendNote" : "progressNote")));
 }
 
 /* Profile */

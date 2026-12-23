@@ -38,12 +38,12 @@ def expand(text):
     return hands
 
 
-def colored(chart, letters):
+def tiers(chart, letters):
     return {h for h, c in zip(CELLS, chart) if c in letters}
 
 
 def current_chart():
-    code = 'import {HANDS} from "./js/chart.js"; console.log(HANDS.map((h) => h.color).join(""))'
+    code = 'import {HANDS} from "./js/chart.js"; console.log(HANDS.map((h) => h.tier).join(""))'
     return subprocess.run(["node", "--input-type=module", "-e", code], cwd=HERE.parent, capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -102,9 +102,9 @@ def main():
         print(f"\n## {pool} opponents\n\nLearned raising frequency, first seat to small blind: {', '.join(frequencies)}")
         for spot, (title, sources, letters) in enumerate((("Acting first", EARLY, "P"), ("Dealer", DEALER, "PGY"))):
             values = results[pool, spot]
-            mine = colored(chart, letters)
+            mine = tiers(chart, letters)
             charts = {n: expand(t) for n, t in sources.items()}
-            charts |= {"This trainer": mine, "This trainer, first version": colored(OLD, letters)}
+            charts |= {"This trainer": mine, "This trainer, first version": tiers(OLD, letters)}
             if spot == 0:
                 charts["This trainer, first version"] |= {"99", "88", "AJo", "KQo"}
             print(f"\n### {title}\n")
