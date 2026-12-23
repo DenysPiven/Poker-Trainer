@@ -31,7 +31,6 @@ export function loadState() {
   }
   const profiles = (Array.isArray(raw?.profiles) ? raw.profiles : []).map(cleanProfile).filter(Boolean);
   return {
-    language: raw?.language === "en" ? "en" : "uk",
     current: profiles.some(({ name }) => name === raw?.current) ? raw.current : null,
     profiles,
   };

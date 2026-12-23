@@ -1,7 +1,7 @@
 const CACHE = "poker-trainer-v1";
 const FILES = [
   "./", "css/styles.css", "manifest.webmanifest", "icons/icon-192.png",
-  "js/app.js", "js/chart.js", "js/i18n.js", "js/spot.js", "js/storage.js", "js/trainer.js",
+  "js/app.js", "js/chart.js", "js/spot.js", "js/storage.js", "js/strings.js", "js/trainer.js",
   ...["fira-400", "fira-700", "fira-condensed"].flatMap((font) => [`fonts/${font}-cyrillic.woff2`, `fonts/${font}-latin.woff2`]),
 ];
 

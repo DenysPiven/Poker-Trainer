@@ -1,7 +1,7 @@
 import { availableActions, HANDS, SITUATIONS, solve } from "./chart.js";
-import { LANGUAGES, setLanguage, t } from "./i18n.js";
 import { dealCards, dealSpot } from "./spot.js";
 import { exportProfile, importProfile, loadState, MAX_NAME_LENGTH, openProfile, saveState } from "./storage.js";
+import { t } from "./strings.js";
 import { buildItems, isLearned, itemKey, pickItem } from "./trainer.js";
 
 const ACTIONS = ["fold", "check", "call", "raise"];
@@ -18,8 +18,6 @@ let task = null;
 let streak = 0;
 let recent = [];
 let nextTimer = 0;
-
-setLanguage(state.language);
 
 /** Small element builder: strings become text nodes, so user input is never parsed as HTML. */
 function h(tag, props = {}, ...children) {
@@ -106,7 +104,7 @@ function renderFeedback() {
   const correct = task.answer === action;
   return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
     h("div", {},
-      h("h2", {}, correct ? t("right") : t("wrongAnswer", { action: t(action).toLowerCase() })),
+      h("h2", {}, correct ? t("right") : t("wrongAnswer", { action: t(action) })),
       h("p", {}, h("b", {}, `${task.hand.name}. `), t(`reasons.${reason}`))),
     correct || task.situation === "raised" ? null : renderMiniGrid(task.hand));
 }
@@ -136,7 +134,7 @@ function renderTrain() {
     wrong
       ? h("button", { className: "primary", id: "next", onclick: nextTask }, t("next"))
       : h("div", { className: "actions" }, ACTIONS.map((action) => h("button", {
-        className: task.answer && action === task.solution.action ? "correct" : "",
+        className: `act-${action}${task.answer && action === task.solution.action ? " correct" : ""}`,
         disabled: !available.includes(action) || (task.answer && action !== task.solution.action),
         onclick: () => (task.answer ? nextTask() : answer(action)),
       }, t(action)))));
@@ -151,7 +149,7 @@ function renderHandDetails(hand) {
       const [right, wrong] = profile.stats[itemKey(hand.name, situation)] ?? [0, 0];
       return h("div", {},
         h("dt", {}, t(`situationNames.${situation}`)),
-        h("dd", {}, t(solve(hand, situation).action)),
+        h("dd", { className: `text-${solve(hand, situation).action}` }, t(solve(hand, situation).action)),
         h("dd", { className: "score" }, `✓ ${right}  ✗ ${wrong}`));
     })));
 }
@@ -232,8 +230,6 @@ function renderProfile() {
         onchange: (event) => toggleSituation(situation, event.target.checked),
       }),
       t(`situationNames.${situation}`)))),
-    h("h2", {}, t("language")),
-    renderLanguages(),
     h("h2", {}, t("transfer")),
     h("p", { className: "note" }, t("transferNote")),
     h("div", { className: "stack" }, h("button", { className: "secondary", onclick: copyCode }, t("copyCode"))),
@@ -241,19 +237,6 @@ function renderProfile() {
     h("div", { className: "stack last" },
       h("button", { className: "secondary", onclick: leave }, t("switchProfile")),
       h("button", { className: "danger", onclick: resetProgress }, t("reset"))));
-}
-
-function renderLanguages() {
-  return h("div", { className: "segmented" }, Object.entries(LANGUAGES).map(([code, name]) => h("button", {
-    type: "button",
-    "aria-pressed": String(state.language === code),
-    onclick: () => {
-      state.language = code;
-      setLanguage(code);
-      save();
-      render();
-    },
-  }, name)));
 }
 
 function resetProgress() {
@@ -305,8 +288,7 @@ function renderLogin() {
       ? h("div", { className: "saved" }, h("h2", {}, t("continueAs")),
         state.profiles.map((item) => h("button", { className: "secondary", onclick: () => enter(item) }, item.name)))
       : null,
-    h("details", {}, h("summary", {}, t("haveCode")), renderRestoreForm()),
-    renderLanguages());
+    h("details", {}, h("summary", {}, t("haveCode")), renderRestoreForm()));
 }
 
 /* Shell */
