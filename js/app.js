@@ -120,11 +120,19 @@ function renderMiniGrid({ hand, situation }) {
 function renderFeedback() {
   const { action, reason } = task.solution;
   const correct = task.answer === action;
-  return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
+  const explanation = h("p", {}, h("b", {}, `${task.hand.name}. `), t(`reasons.${reason}`));
+  if (correct) {
+    return h("div", { className: "feedback good", role: "status" }, h("div", {}, h("h2", {}, t("right")), explanation));
+  }
+  return h("div", { className: "feedback bad", role: "status" },
     h("div", {},
-      h("h2", { className: correct ? "" : `text-${action}` }, correct ? t("right") : t("wrongAnswer", { action: t(action) })),
-      h("p", {}, h("b", {}, `${task.hand.name}. `), t(`reasons.${reason}`))),
-    correct ? null : renderMiniGrid(task));
+      h("h2", {}, t("wrong")),
+      h("dl", {},
+        h("dt", {}, t("rightMove")), h("dd", { className: `text-${action}` }, t(action)),
+        h("dt", {}, t("yourSeat")), h("dd", {}, t(`seats.${task.seats[0].seat}`)),
+        h("dt", {}, t("chartToUse")), h("dd", {}, t(`tabs.${learnedAs(task.situation)}`)))),
+    renderMiniGrid(task),
+    explanation);
 }
 
 function renderTrain() {

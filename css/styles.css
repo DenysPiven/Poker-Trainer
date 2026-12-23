@@ -120,6 +120,12 @@ progress::-moz-progress-bar { background: var(--green); }
 .question p { color: var(--dim); }
 .feedback { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; animation: rise .2s ease-out; }
 .good h2 { color: var(--green); }
+.bad h2 { color: #ff5a4a; }
+.bad { flex-wrap: wrap; gap: 4px 14px; }
+.bad > p { flex-basis: 100%; }
+.bad dl { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; margin: 6px 0; }
+.bad dt { color: var(--dim); }
+.bad dd { font-weight: 700; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 .mini { display: grid; flex: none; grid-template-columns: repeat(13, 8px); gap: 1px; }
 .mini i { height: 8px; }
