@@ -1,6 +1,7 @@
 import { HAND_BY_NAME, SITUATIONS } from "./chart.js";
 
 const STORAGE_KEY = "pokerTrainer";
+const PENDING_KEY = "pokerTrainer.pending";
 export const MAX_NAME_LENGTH = 20;
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
@@ -43,6 +44,37 @@ export function saveState(state) {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Remembers the unanswered deal, so reloading the page does not replace it. */
+export function savePending(profile, { hand, situation, cards, seats, toCall }) {
+  try {
+    const pending = { profile: profile.name, hand: hand.name, situation, cards, seats, toCall };
+    localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+  } catch {
+    // Without storage a reload simply deals a new hand.
+  }
+}
+
+export function clearPending() {
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Nothing was stored.
+  }
+}
+
+/** Returns the unanswered deal of this profile, or null when there is none. */
+export function loadPending(profile) {
+  try {
+    const { profile: owner, hand: name, situation, cards, seats, toCall } = JSON.parse(localStorage.getItem(PENDING_KEY));
+    const hand = HAND_BY_NAME.get(name);
+    const valid = owner === profile.name && hand && profile.situations.includes(situation)
+      && cards?.length === 2 && seats?.length === 6 && isCount(toCall);
+    return valid ? { hand, situation, cards, seats, toCall } : null;
+  } catch {
+    return null;
   }
 }
 

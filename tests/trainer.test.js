@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { availableActions, HAND_BY_NAME, HANDS, neighborHand, SITUATIONS, solve } from "../js/chart.js";
 import { dealCards, dealSpot } from "../js/spot.js";
-import { exportProfile, importProfile } from "../js/storage.js";
+import { clearPending, exportProfile, importProfile, loadPending, savePending } from "../js/storage.js";
 import { buildItems, pickItem, weight } from "../js/trainer.js";
 
 const action = (name, situation) => solve(HAND_BY_NAME.get(name), situation).action;
@@ -86,4 +86,23 @@ test("the color rules have no exceptions", () => {
     assert.deepEqual(actions, expected[hand.color], hand.name);
   }
   assert.ok(["99", "88", "77", "AJo", "KQo"].every((name) => HAND_BY_NAME.get(name).color === "P"));
+});
+
+test("an unanswered deal survives a reload and belongs to its profile", () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+    removeItem: (key) => store.delete(key),
+  };
+  const profile = { name: "Ann", situations: [...SITUATIONS] };
+  const hand = HAND_BY_NAME.get("KJo");
+  const deal = { hand, situation: "raised", cards: dealCards(hand), ...dealSpot("raised") };
+  savePending(profile, deal);
+  assert.deepEqual(loadPending(profile), deal);
+  assert.equal(loadPending({ ...profile, name: "Bob" }), null);
+  assert.equal(loadPending({ ...profile, situations: ["early"] }), null);
+  clearPending();
+  assert.equal(loadPending(profile), null);
+  delete globalThis.localStorage;
 });

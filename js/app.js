@@ -1,6 +1,8 @@
 import { availableActions, HANDS, neighborHand, SITUATIONS, solve } from "./chart.js";
 import { dealCards, dealSpot } from "./spot.js";
-import { exportProfile, importProfile, loadState, MAX_NAME_LENGTH, openProfile, saveState } from "./storage.js";
+import {
+  clearPending, exportProfile, importProfile, loadPending, loadState, MAX_NAME_LENGTH, openProfile, savePending, saveState,
+} from "./storage.js";
 import { t } from "./strings.js";
 import { buildItems, isLearned, itemKey, pickItem } from "./trainer.js";
 
@@ -15,7 +17,7 @@ let profile = state.profiles.find(({ name }) => name === state.current) ?? null;
 let view = "train";
 let tableMode = "colors";
 let selectedHand = null;
-let task = null;
+let task = profile && restoreTask();
 let streak = 0;
 let recent = [];
 let nextTimer = 0;
@@ -50,6 +52,16 @@ function progress() {
 
 /* Training */
 
+function restoreTask() {
+  const pending = loadPending(profile);
+  return pending && {
+    ...pending,
+    key: itemKey(pending.hand.name, pending.situation),
+    solution: solve(pending.hand, pending.situation),
+    answer: null,
+  };
+}
+
 function nextTask() {
   clearTimeout(nextTimer);
   const item = pickItem(buildItems(profile.situations), profile.stats, recent);
@@ -61,12 +73,14 @@ function nextTask() {
     solution: solve(item.hand, item.situation),
     answer: null,
   };
+  savePending(profile, task);
   render();
 }
 
 function answer(action) {
   if (task.answer || !availableActions(task.situation).includes(action)) return;
   task.answer = action;
+  clearPending();
   const correct = action === task.solution.action;
   const [right, wrong] = profile.stats[task.key] ?? [0, 0];
   profile.stats[task.key] = correct ? [right + 1, wrong] : [right, wrong + 1];

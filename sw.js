@@ -6,14 +6,18 @@ const FILES = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" })))));
+  self.skipWaiting();
 });
 
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
 // Network first, so updates arrive right away; the cache is for offline use.
+// "no-cache" revalidates every file: otherwise an update could mix old and new modules.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || new URL(event.request.url).origin !== location.origin) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request.url, { cache: "no-cache" })
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();
