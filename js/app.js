@@ -174,8 +174,14 @@ function renderTable() {
     })),
     selectedHand ? renderHandDetails(selectedHand) : h("p", { className: "note" }, t("tapHint")),
     colors
-      ? h("ul", { className: "legend" }, ["P", "G", "Y", "F"].map((color) =>
-        h("li", {}, h("i", { className: color }), t(`legend.${color}`))))
+      ? h("div", { className: "rules" },
+        h("h2", {}, t("nobodyRaised")),
+        h("ul", { className: "legend" }, ["P", "G", "Y", "F"].map((color) =>
+          h("li", {}, h("i", { className: color }), t(`legend.${color}`)))),
+        h("p", {}, t("bigBlindRule")),
+        h("h2", {}, t("someoneRaised")),
+        h("ul", { className: "legend" }, ["raise", "call", "fold"].map((action) =>
+          h("li", {}, h("b", { className: `text-${action}` }, t(action)), t(`raisedRules.${action}`)))))
       : null,
     h("p", { className: "note" }, t(colors ? "legendNote" : "progressNote")));
 }

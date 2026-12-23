@@ -4,12 +4,12 @@ export const RANKS = "AKQJT98765432";
 const COLORS = [
   "PPPPPGGGGGGGG",
   "PPPPPGGYYYYYY",
-  "PGPPPGGYYYFFF",
-  "GGGPPGGYYFFFF",
+  "PPPPPGGYYYFFF",
+  "PGGPPGGYYFFFF",
   "GGGGPGGYYFFFF",
-  "YYYYYGGGYYFFF",
-  "YYYYYYGGGYFFF",
-  "YFFFFYYGGGYFF",
+  "YYYYYPGGYYFFF",
+  "YYYYYYPGGYFFF",
+  "YFFFFYYPGGYFF",
   "YFFFFFYYYGGYF",
   "YFFFFFFYYYGGY",
   "YFFFFFFFYYYGY",
@@ -19,7 +19,6 @@ const COLORS = [
 
 export const SITUATIONS = ["early", "middle", "dealer", "raised", "bigBlind"];
 
-const STRONG_PLAYABLE = new Set(["99", "88", "AJo", "KQo"]);
 const RERAISE = new Set(["AA", "KK", "QQ", "AKs", "AKo"]);
 const CALL_RAISE = new Set(["JJ", "TT", "AQs", "AQo"]);
 
@@ -56,10 +55,9 @@ export function solve(hand, situation) {
       ? { action: "raise", reason: "yellowDealer" }
       : { action: "fold", reason: "yellowFold" };
   }
-  if (situation !== "early") return { action: "raise", reason: "blueRaise" };
-  return STRONG_PLAYABLE.has(name)
-    ? { action: "raise", reason: "blueStrong" }
-    : { action: "fold", reason: "blueFold" };
+  return situation === "early"
+    ? { action: "fold", reason: "blueFold" }
+    : { action: "raise", reason: "blueRaise" };
 }
 
 /** Check is only possible when there is nothing to pay; call only when there is. */

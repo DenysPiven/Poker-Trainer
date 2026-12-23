@@ -73,3 +73,17 @@ test("arrows move through the chart and stop at its edges", () => {
   assert.equal(move("A2s", 1, 0), "A2s");
   assert.equal(move("22", 0, 1), "22");
 });
+
+test("the color rules have no exceptions", () => {
+  const expected = {
+    P: ["raise", "raise", "raise", "raise"],
+    G: ["fold", "raise", "raise", "check"],
+    Y: ["fold", "fold", "raise", "check"],
+    F: ["fold", "fold", "fold", "check"],
+  };
+  for (const hand of HANDS) {
+    const actions = ["early", "middle", "dealer", "bigBlind"].map((situation) => solve(hand, situation).action);
+    assert.deepEqual(actions, expected[hand.color], hand.name);
+  }
+  assert.ok(["99", "88", "77", "AJo", "KQo"].every((name) => HAND_BY_NAME.get(name).color === "P"));
+});
