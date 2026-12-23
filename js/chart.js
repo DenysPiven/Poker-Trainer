@@ -66,3 +66,12 @@ export function solve(hand, situation) {
 export function availableActions(situation) {
   return situation === "bigBlind" ? ["fold", "check", "raise"] : ["fold", "call", "raise"];
 }
+
+/** Returns the hand next to the given one in the 13 × 13 chart; stays put at the edges, starts from AA. */
+export function neighborHand(hand, dx, dy) {
+  if (!hand) return HANDS[0];
+  const index = HANDS.indexOf(hand);
+  const column = (index % 13) + dx;
+  const row = Math.floor(index / 13) + dy;
+  return column < 0 || column > 12 || row < 0 || row > 12 ? hand : HANDS[row * 13 + column];
+}

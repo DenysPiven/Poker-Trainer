@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { availableActions, HAND_BY_NAME, HANDS, SITUATIONS, solve } from "../js/chart.js";
+import { availableActions, HAND_BY_NAME, HANDS, neighborHand, SITUATIONS, solve } from "../js/chart.js";
 import { dealCards, dealSpot } from "../js/spot.js";
 import { exportProfile, importProfile } from "../js/storage.js";
 import { buildItems, pickItem, weight } from "../js/trainer.js";
@@ -62,4 +62,14 @@ test("profile survives a transfer", () => {
   assert.deepEqual(restored.stats, { "AA:early": [3, 1] });
   assert.deepEqual(restored.situations, ["early"]);
   assert.equal(importProfile(state, "garbage"), null);
+});
+
+test("arrows move through the chart and stop at its edges", () => {
+  const move = (name, dx, dy) => neighborHand(HAND_BY_NAME.get(name), dx, dy).name;
+  assert.equal(neighborHand(null, 1, 0).name, "AA");
+  assert.equal(move("AA", 1, 0), "AKs");
+  assert.equal(move("AA", 0, 1), "AKo");
+  assert.equal(move("AA", -1, 0), "AA");
+  assert.equal(move("A2s", 1, 0), "A2s");
+  assert.equal(move("22", 0, 1), "22");
 });

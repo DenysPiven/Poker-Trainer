@@ -152,6 +152,10 @@ progress::-moz-progress-bar { background: var(--green); }
 .legend { display: grid; gap: 8px; padding: 0; list-style: none; }
 .legend li { display: flex; align-items: center; gap: 12px; }
 .legend i { width: 22px; height: 22px; border-radius: 3px; }
+.details-head { display: flex; align-items: center; justify-content: space-between; }
+.arrows { display: flex; gap: 6px; }
+.arrows button { width: 48px; min-height: 48px; padding: 0; font-size: 22px; touch-action: manipulation; }
+.arrows button:disabled { opacity: .35; cursor: default; }
 .details dl > div { display: grid; grid-template-columns: 1fr auto 82px; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
 .details dd { font-weight: 700; }
 .details .score { color: var(--dim); font-weight: 400; text-align: right; white-space: pre; }
