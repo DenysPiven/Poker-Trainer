@@ -12,6 +12,8 @@ You get two cards and a situation at the table, then choose fold, check, call or
 
 The chart is a simplified beginner strategy, not a solver output.
 
+A Monte Carlo simulation compares it with four published charts: [simulation/RESULTS.md](simulation/RESULTS.md).
+
 ## Progress
 
 Profiles are created by nickname and stored in the browser's Local Storage. A copyable code moves a profile to another device.

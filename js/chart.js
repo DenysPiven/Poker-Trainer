@@ -19,7 +19,7 @@ function colorOf({ name, high, low, kind }) {
 export const SITUATIONS = ["early", "middle", "dealer", "raised", "bigBlind"];
 
 const RERAISE = new Set(["AA", "KK", "QQ", "AKs", "AKo"]);
-const CALL_RAISE = new Set(["JJ", "TT"]);
+const CALL_RAISE = new Set(["JJ", "TT", "AQs", "AQo"]);
 
 export const HANDS = [...RANKS].flatMap((_, row) =>
   [...RANKS].map((_, col) => {

@@ -15,6 +15,8 @@ test("chart has 169 unique hands covering all 1326 combinations", () => {
 });
 
 test("answers follow the chart", () => {
+  assert.equal(action("AQo", "raised"), "call");
+  assert.equal(action("AJs", "raised"), "fold");
   assert.equal(action("AA", "early"), "raise");
   assert.equal(action("KJo", "early"), "fold");
   assert.equal(action("KJo", "middle"), "raise");
