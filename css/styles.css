@@ -84,6 +84,7 @@ progress::-moz-progress-bar { background: var(--green); }
 .raise .backs i, .call .backs i { background: var(--ink); }
 .move { min-height: 18px; font-weight: 700; }
 .fold .avatar, .fold .move { opacity: .45; }
+.blind .avatar { border-color: var(--yellow); background: var(--yellow); color: var(--ink); }
 .raise .avatar { border-color: var(--act-raise); background: var(--act-raise); color: var(--ink); }
 .call .avatar { border-color: var(--act-call); background: var(--act-call); color: var(--ink); }
 .dealer { position: absolute; right: -9px; bottom: -5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: var(--ink); font: 700 14px/1 var(--display); }
