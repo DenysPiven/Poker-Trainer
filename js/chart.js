@@ -82,18 +82,13 @@ export function neighborHand(hand, dx, dy) {
   return column < 0 || column > 12 || row < 0 || row > 12 ? hand : HANDS[row * 13 + column];
 }
 
-export const SEATS = ["first", "middle", "dealer", "smallBlind", "bigBlind"];
-
-/** What can happen before a seat acts. The first player acts before everyone; if all fold, the big blind has won. */
-export function eventsBefore(seat) {
-  if (seat === "first") return ["nobody"];
-  return seat === "bigBlind" ? ["called", "raised"] : ["folded", "called", "raised"];
+/**
+ * One scale for the combined chart: 0 raise always, 1 raise from any seat, 2 raise from the middle on,
+ * 3 raise only as the dealer, 4 fold. After calls 0 and 1 raise, 2 calls; after a raise only 0 raises.
+ */
+export function strength({ name, tier }) {
+  return RERAISE.has(name) ? 0 : { P: 1, G: 2, Y: 3, F: 4 }[tier];
 }
 
-/** The chart for a seat and an event. The seat only matters while everyone folds, and for the free check. */
-export function situationFor(seat, event) {
-  if (seat === "first") return "early";
-  if (event === "raised") return "raised";
-  if (event === "called") return seat === "bigBlind" ? "bigBlind" : "called";
-  return seat === "dealer" ? "dealer" : "middle";
-}
+/** Framed hands call where they would otherwise fold, once someone has called or raised. */
+export const isFramed = ({ name, kind }) => !RERAISE.has(name) && (kind === "pair" || CALL_RAISE.has(name));

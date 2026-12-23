@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  availableActions, eventsBefore, HAND_BY_NAME, HANDS, neighborHand, SEATS, SITUATIONS, situationFor, solve,
+  availableActions, HAND_BY_NAME, HANDS, isFramed, neighborHand, SITUATIONS, solve, strength,
 } from "../js/chart.js";
 import { dealCards, dealSpot } from "../js/spot.js";
 import { clearPending, exportProfile, importProfile, loadPending, savePending } from "../js/storage.js";
@@ -126,14 +126,14 @@ test("the big blind raises the same hands as the called situation and checks the
   }
 });
 
-test("every seat and event leads to a chart, and every dealt spot has a name", () => {
-  const charts = new Set(SEATS.flatMap((seat) => eventsBefore(seat).map((event) => situationFor(seat, event))));
-  assert.deepEqual([...charts].sort(), [...SITUATIONS, "bigBlind"].sort());
-  const names = { UTG: "first", MP: "middle", CO: "middle", BTN: "dealer", SB: "smallBlind", BB: "bigBlind" };
-  for (const situation of charts) {
-    for (let i = 0; i < 200; i++) {
-      const seat = names[dealSpot(situation).seats[0].seat];
-      assert.ok(eventsBefore(seat).some((event) => situationFor(seat, event) === situation), `${seat} ${situation}`);
-    }
+test("the combined chart gives the same answers as the separate ones", () => {
+  for (const hand of HANDS) {
+    const level = strength(hand);
+    const otherwise = isFramed(hand) ? "call" : "fold";
+    assert.equal(action(hand.name, "early"), level <= 1 ? "raise" : "fold");
+    assert.equal(action(hand.name, "middle"), level <= 2 ? "raise" : "fold");
+    assert.equal(action(hand.name, "dealer"), level <= 3 ? "raise" : "fold");
+    assert.equal(action(hand.name, "called"), level <= 1 ? "raise" : level === 2 ? "call" : otherwise);
+    assert.equal(action(hand.name, "raised"), level === 0 ? "raise" : otherwise);
   }
 });

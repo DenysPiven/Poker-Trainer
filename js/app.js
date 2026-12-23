@@ -1,5 +1,5 @@
 import {
-  availableActions, eventsBefore, HANDS, learnedAs, neighborHand, SEATS, SITUATIONS, situationFor, solve,
+  availableActions, HANDS, isFramed, learnedAs, neighborHand, SITUATIONS, solve, strength,
 } from "./chart.js";
 import { dealCards, dealSpot, pickSeating } from "./spot.js";
 import {
@@ -18,8 +18,7 @@ const state = loadState();
 let profile = state.profiles.find(({ name }) => name === state.current) ?? null;
 let view = "train";
 let tableMode = "actions";
-let tableSeat = "first";
-let tableEvent = "folded";
+let tableTab = "all";
 let selectedHand = null;
 let task = profile && restoreTask();
 let streak = 0;
@@ -56,17 +55,7 @@ function progress() {
 
 /* Training */
 
-const SEAT_NAMES = { UTG: "first", MP: "middle", CO: "middle", BTN: "dealer", SB: "smallBlind", BB: "bigBlind" };
-
-/** For example "Dealer · Someone called": the same words as the chart switches. */
-function placeName(seat, event) {
-  return event === "nobody" ? t(`seats.${seat}`) : `${t(`seats.${seat}`)} · ${t(`events.${event}`)}`;
-}
-
-function taskPlace() {
-  const seat = SEAT_NAMES[task.seats[0].seat];
-  return placeName(seat, eventsBefore(seat).find((event) => situationFor(seat, event) === task.situation));
-}
+const chartName = () => t(`tabs.${learnedAs(task.situation)}`);
 
 function restoreTask() {
   const pending = loadPending(profile);
@@ -138,7 +127,7 @@ function renderFeedback() {
   return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
     h("div", {},
       h("h2", {}, correct ? t("right") : [t("failed"), " ", h("span", { className: `text-${action}` }, t(action))]),
-      h("p", {}, h("b", {}, `${taskPlace()}, ${task.hand.name}. `), t(`reasons.${reason}`))),
+      h("p", {}, h("b", {}, `${chartName()}, ${task.hand.name}. `), t(`reasons.${reason}`))),
     correct ? null : renderMiniGrid(task));
 }
 
@@ -162,8 +151,8 @@ function renderTrain() {
     task.answer
       ? renderFeedback()
       : h("div", { className: "question" },
-        h("h2", {}, taskPlace()),
-        h("p", {}, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
+        h("h2", {}, chartName()),
+        h("p", {}, `${t(`seats.${task.seats[0].seat}`)}. `, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
     wrong
       ? h("button", { className: "primary", id: "next", onclick: nextTask }, t("next"))
       : h("div", { className: "actions" }, ACTIONS.map((action) => h("button", {
@@ -181,7 +170,7 @@ function renderHandDetails(hand) {
     h("dl", {}, SITUATIONS.map((situation) => {
       const [right, wrong] = profile.stats[itemKey(hand.name, situation)] ?? [0, 0];
       return h("div", {},
-        h("dt", {}, t(`situationNames.${situation}`)),
+        h("dt", {}, t(`tabs.${situation}`)),
         h("dd", { className: `text-${solve(hand, situation).action}` }, t(solve(hand, situation).action)),
         h("dd", { className: "score" }, `✓ ${right}  ✗ ${wrong}`));
     })));
@@ -194,43 +183,49 @@ function renderSegmented(label, options, selected, getText, onSelect) {
   }, getText(option))));
 }
 
-function renderRules(seat, event) {
-  const situation = situationFor(seat, event);
+function renderRules(situation) {
   return h("div", { className: "rules" },
-    h("h2", {}, placeName(seat, event)),
-    h("p", { className: "note" }, t(`hints.${situation}`)),
-    h("ul", {}, ["raise", "call", "check", "fold"]
+    h("ul", {}, ["raise", "call", "fold"]
       .filter((action) => HANDS.some((hand) => solve(hand, situation).action === action))
       .map((action) => h("li", {},
         h("b", { className: `on-${action}` }, t(action)),
-        h("span", {}, t(`rules.${situation}.${action}`))))));
+        h("span", {}, t(`rules.${situation}.${action}`))))),
+    situation === "called" ? h("p", {}, `${t("bigBlindRule")} ${t("raiseSize")}`) : null);
+}
+
+function renderLevels() {
+  const row = (className, path) => h("li", {},
+    h("i", { className }), h("div", {}, h("b", {}, t(`${path}.title`)), h("span", {}, t(`${path}.text`))));
+  return h("ul", { className: "levels" },
+    [0, 1, 2, 3, 4].map((level) => row(`level-${level}`, `levels.${level}`)), row("framed", "frame"));
 }
 
 function renderTable() {
   const learnedShare = (hand) =>
     SITUATIONS.filter((situation) => isLearned(profile.stats[itemKey(hand.name, situation)])).length / SITUATIONS.length;
   const showActions = tableMode === "actions";
-  const events = eventsBefore(tableSeat);
-  const event = events.includes(tableEvent) ? tableEvent : events[0];
-  const tableSituation = situationFor(tableSeat, event);
+  const combined = tableTab === "all";
+  const cellClass = (hand) => {
+    if (!showActions) return `level${hand.kind === "pair" ? " framed" : ""}`;
+    if (combined) return `level-${strength(hand)}${isFramed(hand) ? " framed" : ""}`;
+    return `on-${solve(hand, tableTab).action}${hand.kind === "pair" ? " framed" : ""}`;
+  };
   return h("section", { className: "table-view" },
     renderSegmented(t("table"), ["actions", "progress"], tableMode, (mode) => t(`${mode}View`), (mode) => { tableMode = mode; }),
     showActions
-      ? h("div", { className: "switches" },
-        renderSegmented(t("yourSeat"), SEATS, tableSeat, (seat) => t(`seats.${seat}`), (seat) => { tableSeat = seat; }),
-        renderSegmented(t("beforeYou"), events, event, (name) => t(`events.${name}`), (name) => { tableEvent = name; }))
+      ? renderSegmented(t("chooseChart"), ["all", ...SITUATIONS], tableTab, (tab) => t(`tabs.${tab}`), (tab) => { tableTab = tab; })
       : null,
+    showActions ? h("h2", { className: "caption" }, t(`captions.${tableTab}`)) : null,
     h("div", { className: "grid" }, HANDS.map((hand) => {
-      const color = showActions ? `on-${solve(hand, tableSituation).action}` : "level";
       const cell = h("button", {
-        className: `${color}${hand.kind === "pair" ? " pair" : ""}${hand === selectedHand ? " selected" : ""}`,
+        className: `${cellClass(hand)}${hand === selectedHand ? " selected" : ""}`,
         onclick: () => { selectedHand = hand; render(); },
       }, hand.name);
       if (!showActions) cell.style.setProperty("--level", `${learnedShare(hand) * 100}%`);
       return cell;
     })),
     selectedHand ? renderHandDetails(selectedHand) : null,
-    showActions ? renderRules(tableSeat, event) : null,
+    showActions ? (combined ? renderLevels() : renderRules(tableTab)) : null,
     selectedHand ? null : h("p", { className: "note" }, t("tapHint")),
     h("p", { className: "note" }, t(showActions ? "legendNote" : "progressNote")));
 }
@@ -285,7 +280,7 @@ function renderProfile() {
         checked: profile.situations.includes(situation),
         onchange: (event) => toggleSituation(situation, event.target.checked),
       }),
-      t(`situationNames.${situation}`)))),
+      t(`captions.${situation}`)))),
     h("h2", {}, t("transfer")),
     h("p", { className: "note" }, t("transferNote")),
     h("div", { className: "stack" }, h("button", { className: "secondary", onclick: copyCode }, t("copyCode"))),
