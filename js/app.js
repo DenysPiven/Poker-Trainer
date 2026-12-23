@@ -84,7 +84,7 @@ function renderCard({ rank, suit }) {
 function renderSeat({ seat, move, bet }, index) {
   const label = move === "hero" || move === "wait" ? "" : t(move);
   const blind = seat === "SB" || seat === "BB";
-  return h("div", { className: `seat seat-${index} ${move}${blind ? " blind" : ""}` },
+  return h("div", { className: `seat seat-${index} ${move}${blind ? ` ${seat.toLowerCase()}` : ""}` },
     h("div", { className: "avatar" },
       blind || move === "fold"
         ? h("span", {}, blind ? seat : "")
