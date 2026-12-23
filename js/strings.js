@@ -48,11 +48,11 @@ const strings = {
   progressView: "My progress",
   legend: {
     P: "Always raise",
-    G: "Raise when not acting first",
+    G: "Raise when not acting first; 99, 88, AJo and KQo: raise even when first",
     Y: "Raise only as the dealer",
     F: "Fold",
   },
-  legendNote: "Colors apply until someone raises. s: same suit, o: different suits, T: 10.",
+  legendNote: "Colors apply until someone raises. On the big blind raise only green hands and check the rest. s: same suit, o: different suits, T: 10.",
   progressNote: "The brighter the cell, the more situations you have learned for it.",
   tapHint: "Tap a cell to see every situation.",
   whatToTrain: "What to train",
