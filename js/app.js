@@ -126,7 +126,7 @@ function renderFeedback() {
   const correct = task.answer === action;
   return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
     h("div", {},
-      h("h2", {}, t(correct ? "right" : "failed"), " ", h("span", { className: `text-${action}` }, t(action))),
+      h("h2", {}, t(correct ? "right" : "failed"), " ", h("span", { className: `on-${action}` }, t(action))),
       h("p", {}, h("b", {}, `${placeName()}, ${task.hand.name}. `), t(`reasons.${reason}`))),
     renderMiniGrid(task));
 }

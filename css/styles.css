@@ -121,6 +121,9 @@ progress::-moz-progress-bar { background: var(--green); }
 .feedback { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; animation: rise .2s ease-out; }
 .good h2 { color: var(--green); }
 .bad h2 { color: #ff5a4a; }
+.feedback h2 { margin-bottom: 6px; }
+.feedback h2 span { display: inline-block; padding: 2px 10px 4px; border-radius: 6px; color: var(--ink); }
+.feedback h2 .on-fold { color: var(--text); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 .mini { display: grid; flex: none; grid-template-columns: repeat(13, 8px); gap: 1px; }
 .mini i { height: 8px; }
