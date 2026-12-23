@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { availableActions, HAND_BY_NAME, HANDS, neighborHand, SITUATIONS, solve } from "../js/chart.js";
+import {
+  availableActions, eventsBefore, HAND_BY_NAME, HANDS, neighborHand, SEATS, SITUATIONS, situationFor, solve,
+} from "../js/chart.js";
 import { dealCards, dealSpot } from "../js/spot.js";
 import { clearPending, exportProfile, importProfile, loadPending, savePending } from "../js/storage.js";
 import { buildItems, pickItem, weight } from "../js/trainer.js";
@@ -121,5 +123,17 @@ test("an unanswered deal survives a reload and belongs to its profile", () => {
 test("the big blind raises the same hands as the called situation and checks the rest", () => {
   for (const { name } of HANDS) {
     assert.equal(action(name, "bigBlind"), action(name, "called") === "raise" ? "raise" : "check");
+  }
+});
+
+test("every seat and event leads to a chart, and every dealt spot has a name", () => {
+  const charts = new Set(SEATS.flatMap((seat) => eventsBefore(seat).map((event) => situationFor(seat, event))));
+  assert.deepEqual([...charts].sort(), [...SITUATIONS, "bigBlind"].sort());
+  const names = { UTG: "first", MP: "middle", CO: "middle", BTN: "dealer", SB: "smallBlind", BB: "bigBlind" };
+  for (const situation of charts) {
+    for (let i = 0; i < 200; i++) {
+      const seat = names[dealSpot(situation).seats[0].seat];
+      assert.ok(eventsBefore(seat).some((event) => situationFor(seat, event) === situation), `${seat} ${situation}`);
+    }
   }
 });

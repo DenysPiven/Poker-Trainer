@@ -139,10 +139,11 @@ progress::-moz-progress-bar { background: var(--green); }
 /* Chart */
 /* The same colors as the action buttons, but folds are black, so the hands to play stand out. */
 .on-raise { background: var(--act-raise); } .on-call { background: var(--act-call); } .on-check { background: var(--act-check); } .on-fold { background: #08100c; }
-.table-view { gap: 14px; padding-top: 14px; }
+.table-view { gap: 10px; padding-top: 10px; }
 .segmented { display: flex; padding: 3px; border-radius: 10px; background: var(--surface); }
 .segmented button { flex: 1 1 auto; min-height: 44px; padding: 0 4px; font-weight: 700; color: var(--dim); }
 .segmented [aria-pressed=true] { background: var(--text); color: var(--ink); }
+.switches { display: grid; gap: 6px; }
 .grid { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; margin: 0 -8px; }
 .grid button { min-width: 0; min-height: 0; aspect-ratio: 1 / 1.15; padding: 0; border-radius: 3px; color: var(--ink); font: 700 14px/1 var(--display); }
 .grid .on-fold { color: #8aa094; }
@@ -161,7 +162,7 @@ progress::-moz-progress-bar { background: var(--green); }
 /* On wide screens the details sit beside the grid, visible while moving with the arrow keys. */
 @media (min-width: 1180px) {
   .table-view { position: relative; }
-  .details { position: absolute; top: 142px; left: calc(100% + 32px); width: 300px; }
+  .details { position: absolute; top: 176px; left: calc(100% + 32px); width: 300px; }
 }
 
 /* Profile and login */

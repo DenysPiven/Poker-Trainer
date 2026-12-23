@@ -81,3 +81,19 @@ export function neighborHand(hand, dx, dy) {
   const row = Math.floor(index / 13) + dy;
   return column < 0 || column > 12 || row < 0 || row > 12 ? hand : HANDS[row * 13 + column];
 }
+
+export const SEATS = ["first", "middle", "dealer", "smallBlind", "bigBlind"];
+
+/** What can happen before a seat acts. The first player acts before everyone; if all fold, the big blind has won. */
+export function eventsBefore(seat) {
+  if (seat === "first") return ["nobody"];
+  return seat === "bigBlind" ? ["called", "raised"] : ["folded", "called", "raised"];
+}
+
+/** The chart for a seat and an event. The seat only matters while everyone folds, and for the free check. */
+export function situationFor(seat, event) {
+  if (seat === "first") return "early";
+  if (event === "raised") return "raised";
+  if (event === "called") return seat === "bigBlind" ? "bigBlind" : "called";
+  return seat === "dealer" ? "dealer" : "middle";
+}

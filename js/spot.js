@@ -10,7 +10,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 const HERO_SEATS = {
   early: ["UTG"],
-  middle: ["MP", "CO"],
+  middle: ["MP", "CO", "SB"],
   dealer: ["BTN"],
   called: ["MP", "CO", "BTN", "SB"],
   raised: ["MP", "CO", "BTN", "SB", "BB"],

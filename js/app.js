@@ -1,4 +1,6 @@
-import { availableActions, HANDS, learnedAs, neighborHand, SITUATIONS, solve } from "./chart.js";
+import {
+  availableActions, eventsBefore, HANDS, learnedAs, neighborHand, SEATS, SITUATIONS, situationFor, solve,
+} from "./chart.js";
 import { dealCards, dealSpot, pickSeating } from "./spot.js";
 import {
   clearPending, exportProfile, importProfile, loadPending, loadState, MAX_NAME_LENGTH, openProfile, savePending, saveState,
@@ -16,7 +18,8 @@ const state = loadState();
 let profile = state.profiles.find(({ name }) => name === state.current) ?? null;
 let view = "train";
 let tableMode = "actions";
-let tableSituation = "early";
+let tableSeat = "first";
+let tableEvent = "folded";
 let selectedHand = null;
 let task = profile && restoreTask();
 let streak = 0;
@@ -52,6 +55,18 @@ function progress() {
 }
 
 /* Training */
+
+const SEAT_NAMES = { UTG: "first", MP: "middle", CO: "middle", BTN: "dealer", SB: "smallBlind", BB: "bigBlind" };
+
+/** For example "Dealer · Someone called": the same words as the chart switches. */
+function placeName(seat, event) {
+  return event === "nobody" ? t(`seats.${seat}`) : `${t(`seats.${seat}`)} · ${t(`events.${event}`)}`;
+}
+
+function taskPlace() {
+  const seat = SEAT_NAMES[task.seats[0].seat];
+  return placeName(seat, eventsBefore(seat).find((event) => situationFor(seat, event) === task.situation));
+}
 
 function restoreTask() {
   const pending = loadPending(profile);
@@ -123,7 +138,7 @@ function renderFeedback() {
   return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
     h("div", {},
       h("h2", {}, correct ? t("right") : [t("failed"), " ", h("span", { className: `text-${action}` }, t(action))]),
-      h("p", {}, h("b", {}, `${t(`tabs.${learnedAs(task.situation)}`)}, ${task.hand.name}. `), t(`reasons.${reason}`))),
+      h("p", {}, h("b", {}, `${taskPlace()}, ${task.hand.name}. `), t(`reasons.${reason}`))),
     correct ? null : renderMiniGrid(task));
 }
 
@@ -147,8 +162,8 @@ function renderTrain() {
     task.answer
       ? renderFeedback()
       : h("div", { className: "question" },
-        h("h2", {}, t(`tabs.${learnedAs(task.situation)}`)),
-        h("p", {}, `${t(`seats.${task.seats[0].seat}`)}. `, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
+        h("h2", {}, taskPlace()),
+        h("p", {}, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
     wrong
       ? h("button", { className: "primary", id: "next", onclick: nextTask }, t("next"))
       : h("div", { className: "actions" }, ACTIONS.map((action) => h("button", {
@@ -179,11 +194,12 @@ function renderSegmented(label, options, selected, getText, onSelect) {
   }, getText(option))));
 }
 
-function renderRules(situation) {
+function renderRules(seat, event) {
+  const situation = situationFor(seat, event);
   return h("div", { className: "rules" },
-    h("h2", {}, t(`situations.${situation}`)),
+    h("h2", {}, placeName(seat, event)),
     h("p", { className: "note" }, t(`hints.${situation}`)),
-    h("ul", {}, ["raise", "call", "fold"]
+    h("ul", {}, ["raise", "call", "check", "fold"]
       .filter((action) => HANDS.some((hand) => solve(hand, situation).action === action))
       .map((action) => h("li", {},
         h("b", { className: `on-${action}` }, t(action)),
@@ -194,10 +210,15 @@ function renderTable() {
   const learnedShare = (hand) =>
     SITUATIONS.filter((situation) => isLearned(profile.stats[itemKey(hand.name, situation)])).length / SITUATIONS.length;
   const showActions = tableMode === "actions";
+  const events = eventsBefore(tableSeat);
+  const event = events.includes(tableEvent) ? tableEvent : events[0];
+  const tableSituation = situationFor(tableSeat, event);
   return h("section", { className: "table-view" },
     renderSegmented(t("table"), ["actions", "progress"], tableMode, (mode) => t(`${mode}View`), (mode) => { tableMode = mode; }),
     showActions
-      ? renderSegmented(t("whereYouSit"), SITUATIONS, tableSituation, (tab) => t(`tabs.${tab}`), (tab) => { tableSituation = tab; })
+      ? h("div", { className: "switches" },
+        renderSegmented(t("yourSeat"), SEATS, tableSeat, (seat) => t(`seats.${seat}`), (seat) => { tableSeat = seat; }),
+        renderSegmented(t("beforeYou"), events, event, (name) => t(`events.${name}`), (name) => { tableEvent = name; }))
       : null,
     h("div", { className: "grid" }, HANDS.map((hand) => {
       const color = showActions ? `on-${solve(hand, tableSituation).action}` : "level";
@@ -209,7 +230,7 @@ function renderTable() {
       return cell;
     })),
     selectedHand ? renderHandDetails(selectedHand) : null,
-    showActions ? renderRules(tableSituation) : null,
+    showActions ? renderRules(tableSeat, event) : null,
     selectedHand ? null : h("p", { className: "note" }, t("tapHint")),
     h("p", { className: "note" }, t(showActions ? "legendNote" : "progressNote")));
 }

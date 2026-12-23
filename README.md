@@ -6,7 +6,7 @@ You get two cards and a situation at the table, then choose fold, check, call or
 
 ## How it picks hands
 
-- 169 hands × 5 situations: acting first, middle seats, dealer, others only called, facing a raise.
+- 169 hands × 5 situations: first to act, all folded to the middle or small blind, all folded to the dealer, someone called, someone raised.
 - Every hand has the weight `1 / (1 + e^(correct − incorrect))`: mistakes come back often, known hands fade out.
 - While unseen hands remain, they are mixed with the ones answered wrong.
 
