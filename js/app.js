@@ -7,12 +7,7 @@ import { buildItems, isLearned, itemKey, pickItem } from "./trainer.js";
 const ACTIONS = ["fold", "check", "call", "raise"];
 const VIEWS = ["train", "table", "profile"];
 const CORRECT_DELAY = 1100;
-const ARROWS = [
-  { name: "left", symbol: "←", dx: -1, dy: 0 },
-  { name: "up", symbol: "↑", dx: 0, dy: -1 },
-  { name: "down", symbol: "↓", dx: 0, dy: 1 },
-  { name: "right", symbol: "→", dx: 1, dy: 0 },
-];
+const ARROWS = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowRight: [1, 0] };
 
 const root = document.getElementById("app");
 const state = loadState();
@@ -148,27 +143,9 @@ function renderTrain() {
 
 /* Chart */
 
-function moveSelection({ dx, dy }) {
-  selectedHand = neighborHand(selectedHand, dx, dy);
-  render();
-}
-
-function renderArrows(hand) {
-  return h("div", { className: "arrows" }, ARROWS.map((arrow) => h("button", {
-    id: `arrow-${arrow.name}`,
-    className: "secondary",
-    "aria-label": t(`arrows.${arrow.name}`),
-    disabled: neighborHand(hand, arrow.dx, arrow.dy) === hand,
-    onclick: () => {
-      moveSelection(arrow);
-      document.getElementById(`arrow-${arrow.name}`).focus({ preventScroll: true });
-    },
-  }, arrow.symbol)));
-}
-
 function renderHandDetails(hand) {
   return h("div", { className: "details" },
-    h("div", { className: "details-head" }, h("h2", {}, hand.name), renderArrows(hand)),
+    h("h2", {}, hand.name),
     h("dl", {}, SITUATIONS.map((situation) => {
       const [right, wrong] = profile.stats[itemKey(hand.name, situation)] ?? [0, 0];
       return h("div", {},
@@ -340,10 +317,11 @@ function render() {
 
 document.addEventListener("keydown", (event) => {
   if (!profile || view !== "table" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  const arrow = ARROWS.find(({ name }) => event.key.toLowerCase() === `arrow${name}`);
+  const arrow = ARROWS[event.key];
   if (!arrow) return;
   event.preventDefault();
-  moveSelection(arrow);
+  selectedHand = neighborHand(selectedHand, ...arrow);
+  render();
   const cell = document.querySelector(".grid .selected");
   cell.focus({ preventScroll: true });
   cell.scrollIntoView({ block: "nearest" });
