@@ -25,7 +25,6 @@ const strings = {
     dealer: "Everyone before you folded",
     called: "Someone called, nobody raised",
     raised: "Someone raised before you",
-    bigBlind: "Someone called, nobody raised",
   },
   situationNames: {
     early: "Acting first",

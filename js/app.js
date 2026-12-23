@@ -123,15 +123,8 @@ function renderFeedback() {
   return h("div", { className: `feedback ${correct ? "good" : "bad"}`, role: "status" },
     h("div", {},
       h("h2", {}, correct ? t("right") : [t("failed"), " ", h("span", { className: `text-${action}` }, t(action))]),
-      h("p", {}, h("b", {}, `${task.hand.name}. `), t(`reasons.${reason}`))),
+      h("p", {}, h("b", {}, `${t(`tabs.${learnedAs(task.situation)}`)}, ${task.hand.name}. `), t(`reasons.${reason}`))),
     correct ? null : renderMiniGrid(task));
-}
-
-/** The chart tabs with the current one highlighted, so it is always clear which chart applies. */
-function renderPlace() {
-  const current = learnedAs(task.situation);
-  return h("ul", { className: "place", "aria-label": t("whereYouSit") }, SITUATIONS.map((situation) =>
-    h("li", { "aria-current": String(situation === current) }, t(`tabs.${situation}`))));
 }
 
 function renderTrain() {
@@ -147,7 +140,6 @@ function renderTrain() {
       h("span", {}, t("learned", { done, total })),
       h("span", {}, t("streak", { count: streak })),
       h("progress", { max: total, value: done })),
-    renderPlace(),
     h("div", { className: "stage" },
       h("div", { className: "felt" }),
       task.seats.map(renderSeat),
@@ -155,7 +147,7 @@ function renderTrain() {
     task.answer
       ? renderFeedback()
       : h("div", { className: "question" },
-        h("h2", {}, t(`situations.${task.situation}`)),
+        h("h2", {}, t(`tabs.${learnedAs(task.situation)}`)),
         h("p", {}, `${t(`seats.${task.seats[0].seat}`)}. `, task.toCall ? t("toCall", { amount: task.toCall }) : t("nothingToCall"))),
     wrong
       ? h("button", { className: "primary", id: "next", onclick: nextTask }, t("next"))

@@ -136,11 +136,6 @@ progress::-moz-progress-bar { background: var(--green); }
 .actions .correct { outline: 3px solid var(--text); outline-offset: 2px; }
 .text-fold { color: var(--act-fold); } .text-check { color: var(--act-check); } .text-call { color: var(--act-call); } .text-raise { color: var(--act-raise); }
 
-/* Which chart applies right now */
-.place { display: flex; justify-content: space-between; padding: 0; list-style: none; color: #8aa094; }
-.place li { padding: 4px 10px; border-radius: 6px; }
-.place [aria-current=true] { background: var(--text); color: var(--ink); font-weight: 700; }
-
 /* Chart */
 /* The same colors as the action buttons, but folds are black, so the hands to play stand out. */
 .on-raise { background: var(--act-raise); } .on-call { background: var(--act-call); } .on-check { background: var(--act-check); } .on-fold { background: #08100c; }
