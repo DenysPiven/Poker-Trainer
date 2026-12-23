@@ -88,13 +88,13 @@ progress::-moz-progress-bar { background: var(--green); }
 .raise .avatar { border-color: var(--act-raise); background: var(--act-raise); color: var(--ink); }
 .call .avatar { border-color: var(--act-call); background: var(--act-call); color: var(--ink); }
 /* Blinds keep the colors of the buttons from a poker set; their move is shown by the border. */
-.sb .avatar, .sb .bet { background: var(--small-blind); color: #fff; }
+.sb .avatar { background: var(--small-blind); color: #fff; }
 .bb .avatar { background: var(--yellow); color: var(--ink); }
 .sb.wait .avatar, .sb.fold .avatar { border-color: var(--small-blind); }
 .bb.wait .avatar, .bb.fold .avatar { border-color: var(--yellow); }
 .sb.raise .avatar, .sb.call .avatar { border-width: 5px; }
 .dealer { position: absolute; right: -9px; bottom: -5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: var(--ink); font: 700 14px/1 var(--display); }
-.bet { position: absolute; display: grid; place-items: center; min-width: 27px; height: 27px; border: 3px dashed var(--ink); border-radius: 50%; background: var(--yellow); color: var(--ink); font: 700 15px/1 var(--display); }
+.bet { position: absolute; display: grid; place-items: center; min-width: 27px; height: 27px; border: 3px dashed #fff; border-radius: 50%; background: #c42f2f; color: #fff; font: 700 15px/1 var(--display); }
 .seat-1 .bet, .seat-2 .bet { left: 76px; top: 9px; }
 .seat-4 .bet, .seat-5 .bet { right: 76px; top: 9px; }
 .seat-3 .bet { top: 70px; }
