@@ -10,7 +10,7 @@ const strings = {
   fold: "Fold", check: "Check", call: "Call", raise: "Raise",
   next: "Next",
   right: "Correct",
-  wrongAnswer: "Should be: {action}",
+  failed: "Failed:",
   seats: {
     UTG: "You are first", MP: "You are in the middle", CO: "You are in the middle", BTN: "You are the dealer",
     SB: "You are the small blind", BB: "You are the big blind",
